@@ -1,0 +1,101 @@
+import os
+from uuid import uuid4
+
+from sqlalchemy import (
+    Column,
+    ForeignKey,
+    Integer,
+    MetaData,
+    String,
+    Table,
+    UniqueConstraint,
+    create_engine,
+)
+
+engine = create_engine(os.getenv("DATABASE_URL", "sqlite:///silai.db"))
+meta = MetaData()
+
+
+def pk() -> Column[str]:
+    return Column("id", String(36), primary_key=True, default=lambda: str(uuid4()))
+
+
+def owner() -> Column[str]:
+    return Column(
+        "owner", String(36), ForeignKey("users.id"), nullable=False, index=True
+    )
+
+
+users = Table(
+    "users",
+    meta,
+    pk(),
+    Column("email", String, unique=True, nullable=False),
+    Column("password", String, nullable=False),
+    Column("role", String, nullable=False),
+)
+sessions = Table(
+    "sessions",
+    meta,
+    pk(),
+    owner(),
+    Column("digest", String, unique=True),
+    Column("expires", Integer, nullable=False),
+)
+
+shops = Table(
+    "shops",
+    meta,
+    pk(),
+    owner(),
+    Column("name", String, nullable=False),
+    Column("city", String, nullable=False),
+    Column("service", String, nullable=False),
+    Column("paise", Integer, nullable=False),
+    Column("demo", Integer, default=0, nullable=False),
+)
+for_table = {}
+for name in ["measurements", "designs"]:
+    for_table[name] = Table(
+        name, meta, pk(), owner(), Column("payload", String, nullable=False)
+    )
+
+
+def shop_key() -> Column[str]:
+    return Column(
+        "shop", String(36), ForeignKey("shops.id"), nullable=False, index=True
+    )
+
+
+orders = Table(
+    "orders",
+    meta,
+    pk(),
+    owner(),
+    shop_key(),
+    Column("slot", Integer, nullable=False),
+    Column("state", String, nullable=False),
+    Column("design", String, nullable=False),
+    Column("profile", String),
+    Column("paise", Integer),
+    UniqueConstraint("shop", "slot"),
+)
+history = Table(
+    "history",
+    meta,
+    pk(),
+    Column("booking", String(36), ForeignKey("orders.id")),
+    Column("state", String),
+    Column("stamp", Integer),
+    owner(),
+)
+entries = Table(
+    "entries",
+    meta,
+    pk(),
+    shop_key(),
+    Column("kind", String),
+    Column("label", String),
+    Column("amount", Integer),
+    Column("stamp", Integer),
+)

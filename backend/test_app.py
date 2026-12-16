@@ -1,0 +1,114 @@
+import os
+import tempfile
+import time
+from pathlib import Path
+
+from cryptography.fernet import Fernet
+
+os.environ["DATA_KEY"] = Fernet.generate_key().decode()
+tmp = tempfile.TemporaryDirectory()
+os.environ["DATABASE_URL"] = os.getenv("TEST_DATABASE_URL","sqlite:///" + str(Path(tmp.name) / "test.db"))
+from alembic.command import upgrade
+from alembic.config import Config
+from fastapi.testclient import TestClient
+
+from main import app
+
+upgrade(Config("alembic.ini"), "head")
+
+
+def client() -> TestClient:
+    return TestClient(app, headers={"x-silai": "1"})
+
+
+def test_roles() -> None:
+    c = client()
+    assert c.get("/api/v1/me").status_code == 401
+    for role in ["admin", "customer", "tailor"]:
+        body = dict(email=role + "@example.com", password="testing-12345", role=role)
+        r = c.post("/api/v1/register", json=body)
+        if role == "admin":
+            assert r.status_code == 422
+            continue
+        assert r.status_code == 200 and "password" not in r.json()
+        assert c.post("/api/v1/register", json=body).status_code == 409
+        assert c.get("/api/v1/dashboard").status_code == (
+            200 if role == "tailor" else 403
+        )
+        c.post("/api/v1/logout")
+        assert c.get("/api/v1/me").status_code == 401
+        assert c.post("/api/v1/login", json=body).status_code == 200
+
+
+def account(name: str, role: str = "customer") -> TestClient:
+    c = client()
+    assert c.post(
+        "/api/v1/register",
+        json=dict(email=name + "@example.com", password="long-test-pass", role=role),
+    ).is_success
+    return c
+
+
+def test_private() -> None:
+    a, b = account("alice"), account("bob")
+    for kind, data in [
+        ("designs", dict(garment="Kurti", notes="Pink")),
+        ("measurements", dict(name="mine", mm={"hip": 930})),
+    ]:
+        assert isinstance(data, dict)
+        url = "/api/v1/" + kind
+        key = a.post(url, json=data).json()
+        assert a.get(url).json() == [dict(id=key, **data)]
+        assert b.get(url).json() == []
+        assert b.delete(url + "/" + key).status_code == 404
+        assert a.delete(url + "/" + key).is_success
+    assert (
+        a.post("/api/v1/measurements", json=dict(name="x", mm={"hip": -1})).status_code
+        == 422
+    )
+
+
+def test_full_order() -> None:
+    a, b, x = (
+        account("buyer"),
+        account("vendor", "tailor"),
+        account("outsider", "tailor"),
+    )
+    url = "/api/v1/"
+    shop = b.post(
+        url + "shops",
+        json=dict(name="Sample", city="Pune", service="Kurti", paise=90000),
+    ).json()
+    assert a.get(url + "shops/" + shop).json()["city"] == "Pune"
+    design = a.post(url + "designs", json=dict(garment="Kurti", notes="Cotton")).json()
+    profile = a.post(
+        url + "measurements", json=dict(name="Sample", mm=dict(chest=900))
+    ).json()
+    booking = dict(
+        shop=shop,
+        slot=(int(time.time()) // 86400 + 2) * 86400 + 19800,
+        design=design,
+        profile=profile,
+    )
+    key = a.post(url + "orders", json=booking).json()
+    assert a.post(url + "orders", json=booking).status_code == 409
+    assert x.get(url + "orders").json() == []
+    path = url + "orders/" + key
+    assert b.get(url + "orders").json()[0]["profile"]["mm"]["chest"] == 900
+    assert a.delete(path + "/share").is_success
+    assert b.get(url + "orders").json()[0]["profile"] is None
+    path += "/status"
+    assert x.patch(path, json=dict(state="QUOTED", paise=1)).status_code == 404
+    assert b.patch(path, json=dict(state="CUTTING")).status_code == 409
+    assert a.patch(path, json=dict(state="QUOTED", paise=1)).status_code == 403
+    for step in "QUOTED CONFIRMED FABRIC_RECEIVED CUTTING STITCHING QUALITY_CHECK READY_FOR_DELIVERY DELIVERED COMPLETED".split():
+        actor = a if step in ("CONFIRMED", "COMPLETED") else b
+        assert actor.patch(path, json=dict(state=step, paise=95000)).is_success
+    assert len(a.get(url + "orders").json()[0]["history"]) == 10
+    item = dict(shop=shop, kind="inventory", label="Cotton", amount=-100)
+    assert b.post(url + "entries", json=item).status_code == 409
+    item["amount"] = 100
+    assert b.post(url + "entries", json=item).is_success
+    assert x.post(url + "entries", json=item).status_code == 403
+    assert len(b.get(url + "entries").json()) == 1
+

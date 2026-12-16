@@ -1,0 +1,23 @@
+name: SilaiAI checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node setup.mjs
+      - run: docker compose up --build -d api
+      - run: docker compose run --rm api sh -c 'ruff check *.py && mypy --strict *.py && pytest -q'
+      - working-directory: frontend
+        run: |
+          npm ci
+          npm run lint
+          npm run build
+          npx playwright install --with-deps chromium
+          LIVE_TEST=1 npm test
+

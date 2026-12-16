@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 600">
+<defs>
+<pattern id="leaf" width="40" height="50" patternUnits="userSpaceOnUse"><path fill="#edb879" d="M20 36q-16-8-13-14 11 2 13 14 2-12 13-14 3 6-13 14M20 27q-9-12 0-18 9 6 0 18"/><circle cx="0" cy="0" r="3" fill="#ffe5ad"/></pattern>
+<linearGradient id="silk"><stop stop-color="#57152b"/><stop offset=".3" stop-color="#ad3854"/><stop offset=".41" stop-color="#86253a"/><stop offset=".64" stop-color="#af384c"/><stop offset=".8" stop-color="#701833"/><stop offset="1" stop-color="#99364e"/></linearGradient>
+<path id="dress" d="M202 108Q240 189 278 108L350 139 433 334 371 358 320 226Q307 281 367 546Q240 575 113 546Q173 281 160 226L109 358 47 334 130 139Z"/>
+</defs><rect width="480" height="600" fill="#f2d5bf"/><circle cx="240" cy="264" r="213" fill="#ffeade" stroke="#bd905b" stroke-width="2"/><circle cx="240" cy="264" r="200" fill="none" stroke="#bd905b" stroke-dasharray="2 5"/>
+<path d="M223 57a17 17 0 1 1 17 17v18l-103 53h206L240 92" fill="none" stroke="#8b582b" stroke-width="6"/>
+<use href="#dress" fill="url(#silk)"/><use href="#dress" fill="url(#leaf)" opacity=".68"/>
+<path d="M185 116Q193 164 229 177V272H251V177Q287 164 295 116M118 525Q240 553 362 525M56 314L117 338M363 338L424 314" fill="none" stroke="#efbd7c" stroke-width="10"/>
+<path d="M160 226L144 151M320 226L336 151M190 299L157 526M290 299L323 526" stroke="#4c0b20" opacity=".38" stroke-width="4"/></svg>
