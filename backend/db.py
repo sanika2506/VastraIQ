@@ -99,3 +99,11 @@ entries = Table(
     Column("amount", Integer),
     Column("stamp", Integer),
 )
+layouts = Table(
+    "layouts",
+    meta,
+    pk(),
+    owner(),
+    Column("data", String, nullable=False),
+    Column("stamp", Integer, nullable=False),
+)

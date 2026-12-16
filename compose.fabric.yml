@@ -1,0 +1,14 @@
+services:
+  api:
+    environment:
+      FABRIC_WORKER: http://fabric:8090
+    depends_on:
+      fabric:
+        condition: service_started
+  fabric:
+    image: vastraiq-training
+    build: ./ml
+    command: ["python","serve.py"]
+    volumes:
+      - ./ml/output:/ml/output:ro
+

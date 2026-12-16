@@ -209,3 +209,16 @@ summary {
     flex: 1;
   }
 }
+fieldset {
+  min-width: 0;
+  border: 1px solid var(--line);
+}
+input[type="checkbox"] {
+  width: 22px;
+  display: inline-block;
+  vertical-align: middle;
+  margin-right: 8px;
+}
+svg g {
+  cursor: pointer;
+}

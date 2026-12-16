@@ -31,3 +31,6 @@ Use Find a tailor to filter by city, garment and budget. Sign in as a customer t
 4. Record signed amounts in the shop ledger or stock movements in millimetres. Correct errors with opposite entries.
 
 The live browser test creates a synthetic customer in the configured database. Enable LIVE_TEST=1 only in development or CI.
+Tailors can compare and save rectangular layouts under Cutting. See [benchmark and limitations](docs/algorithms.md).
+See the [optional denim and wool pilot](docs/model-training.md) for training, evaluation and activation. No training data or checkpoints are published.
+Preview the homepage in [English](docs/screens/en.png), [Hindi](docs/screens/hi.png) and [Marathi](docs/screens/mr.png).

@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { api, type User, type T } from "./client";
+import Fabric from "./fabric";
+import Cutting from "./cutting";
 import Orders from "./orders";
 export type Shop = {
   id: string;
@@ -73,6 +75,7 @@ export default function Studio({
         ? t("Orders", "ऑर्डर", "ऑर्डर")
         : t("Business", "व्यवसाय", "व्यवसाय"),
     );
+  if (user?.role === "tailor") labels.push(t("Cutting", "कटाई", "कापणी"));
   const garments = [
     "Kurti",
     "Blouse",
@@ -182,6 +185,7 @@ export default function Studio({
         {!state && !found.length && empty}
       </div>
       <div hidden={tab !== 1}>
+        {customer && <Fabric t={t} />}
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -320,6 +324,7 @@ export default function Studio({
           refresh={() => R((v) => v + 1)}
         />
       )}
+      {tab === 4 && user?.role === "tailor" && <Cutting t={t} />}
     </section>
   );
 }

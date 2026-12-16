@@ -7,7 +7,9 @@ from cryptography.fernet import Fernet
 
 os.environ["DATA_KEY"] = Fernet.generate_key().decode()
 tmp = tempfile.TemporaryDirectory()
-os.environ["DATABASE_URL"] = os.getenv("TEST_DATABASE_URL","sqlite:///" + str(Path(tmp.name) / "test.db"))
+os.environ["DATABASE_URL"] = os.getenv(
+    "TEST_DATABASE_URL", "sqlite:///" + str(Path(tmp.name) / "test.db")
+)
 from alembic.command import upgrade
 from alembic.config import Config
 from fastapi.testclient import TestClient
@@ -112,3 +114,14 @@ def test_full_order() -> None:
     assert x.post(url + "entries", json=item).status_code == 403
     assert len(b.get(url + "entries").json()) == 1
 
+
+def test_worker_offline_and_cuts() -> None:
+    os.environ.pop("FABRIC_WORKER", None)
+    a = account("cutter", "tailor")
+    b = account("customer2")
+    url = "/api/v1/optimizer/layouts"
+    data = dict(width=100, length=200, pieces=[dict(width=80, height=50)])
+    assert b.post(url, json=data).status_code == 403
+    assert a.post(url, json=data).json()["remaining"] == 150
+    assert len(a.get(url).json()) == 1
+    assert b.post("/api/v1/ai/fabric-classify", content=b"x").status_code == 503

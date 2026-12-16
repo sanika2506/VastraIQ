@@ -1,0 +1,54 @@
+{
+  "baseline_validation_macro_f1": 0.6228786926461345,
+  "classes": [
+    "Denim",
+    "Wool"
+  ],
+  "threshold": 0.5736433267593384,
+  "test": {
+    "Denim": {
+      "precision": 0.75,
+      "recall": 0.8571428571428571,
+      "f1-score": 0.8,
+      "support": 14.0
+    },
+    "Wool": {
+      "precision": 0.8333333333333334,
+      "recall": 0.7142857142857143,
+      "f1-score": 0.7692307692307693,
+      "support": 14.0
+    },
+    "accuracy": 0.7857142857142857,
+    "macro avg": {
+      "precision": 0.7916666666666667,
+      "recall": 0.7857142857142857,
+      "f1-score": 0.7846153846153847,
+      "support": 28.0
+    },
+    "weighted avg": {
+      "precision": 0.7916666666666667,
+      "recall": 0.7857142857142857,
+      "f1-score": 0.7846153846153846,
+      "support": 28.0
+    }
+  },
+  "confusion_matrix": [
+    [
+      12,
+      2
+    ],
+    [
+      4,
+      10
+    ]
+  ],
+  "rejected": 0.25,
+  "batch_including_io_ms_per_image": 26.408253071435542,
+  "images": {
+    "train": 80,
+    "validation": 40,
+    "test": 28
+  },
+  "pilot": true,
+  "version": "d53a5495bc17e5c5b9f61f46c58a5959f1476f70897ad873fc5522367f25984d"
+}

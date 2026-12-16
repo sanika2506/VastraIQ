@@ -9,3 +9,5 @@ Only customer and tailor registration are available. Managed JWT integration rem
 
 Each saved profile or design belongs to one customer. Fernet encrypts the JSON payload with DATA_KEY. Profile dimensions use millimetres. Storefronts are public and sorted by service price.
 Booking inserts encrypted snapshots and an initial history row in one transaction. Shop and slot are unique. Status updates lock the order, enforce roles and append history. Revocation and completion clear the shared measurement copy. Ledger and inventory use signed entries scoped by shop. Stock updates lock the shop before computing availability.
+The cutting router accepts at most 80 rectangles after expansion and stores validated comparisons per tailor. No remote inference is involved.
+The optional compose.fabric.yml adds an internal worker. FastAPI requires a signed-in session and streams at most 3 MB into memory. The worker verifies the checkpoint hash and returns a confidence score. Manual specifications remain available.
