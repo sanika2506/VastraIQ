@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { api, type User, type T } from "./client";
+import { Dictate, interpret, Generate } from "./dictate";
+import Image from "next/image";
 import Fabric from "./fabric";
 import Cutting from "./cutting";
 import Orders from "./orders";
@@ -13,7 +15,12 @@ export type Shop = {
   demo: number;
 };
 export type Profile = { id: string; name: string; mm: Record<string, number> };
-export type Design = { id: string; garment: string; notes: string };
+export type Design = {
+  id: string;
+  garment: string;
+  image?: string;
+  notes: string;
+};
 export default function Studio({
   user,
   t,
@@ -33,6 +40,8 @@ export default function Studio({
     [inch, I] = useState(false),
     [rev, R] = useState(0),
     [large, F] = useState(false);
+  const [brief, H] = useState(""),
+    [garment, G] = useState("Kurti");
   const customer = user?.role === "customer";
   useEffect(() => {
     let active = true;
@@ -86,6 +95,12 @@ export default function Studio({
     "Trousers",
     "Salwar suit",
   ];
+  function describe(v: string) {
+    H(v.slice(0, 600));
+    const { index, price } = interpret(v);
+    if (index >= 0) G(garments[index]);
+    if (price) L(price);
+  }
   const fields: Record<string, string> = {
     chest: t("Chest", "छाती", "छाती"),
     waist: t("Waist", "कमर", "कंबर"),
@@ -198,7 +213,11 @@ export default function Studio({
         >
           <label>
             {t("Garment", "परिधान", "पोशाख")}
-            <select name="garment">
+            <select
+              name="garment"
+              value={garment}
+              onChange={(e) => G(e.target.value)}
+            >
               {garments.map((g) => (
                 <option key={g}>{g}</option>
               ))}
@@ -210,8 +229,23 @@ export default function Studio({
               "कपड़ा, रंग, फिट और विवरण",
               "कापड, रंग, फिट आणि तपशील",
             )}
-            <input name="notes" required maxLength={600} />
+            <input
+              value={brief}
+              onChange={(e) => describe(e.target.value)}
+              name="notes"
+              required
+              maxLength={600}
+            />
           </label>
+          <Dictate t={t} value={brief} apply={describe} />
+          {customer && (
+            <Generate
+              t={t}
+              garment={garment}
+              notes={brief}
+              refresh={() => R((v) => v + 1)}
+            />
+          )}
           {user?.role !== "tailor" && (
             <button disabled={!!state}>{save}</button>
           )}
@@ -219,6 +253,16 @@ export default function Studio({
         {customer && !designs.length && empty}
         {designs.map((d) => (
           <article key={d.id}>
+            {d.image && (
+              <Image
+                src={d.image}
+                unoptimized
+                width={300}
+                height={300}
+                style={{ maxWidth: "100%", objectFit: "contain" }}
+                alt="AI preview"
+              />
+            )}
             <b>{d.garment}</b>
             <p>{d.notes}</p>
             <button className="light" onClick={() => run("designs/" + d.id)}>

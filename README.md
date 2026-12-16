@@ -34,3 +34,9 @@ The live browser test creates a synthetic customer in the configured database. E
 Tailors can compare and save rectangular layouts under Cutting. See [benchmark and limitations](docs/algorithms.md).
 See the [optional denim and wool pilot](docs/model-training.md) for training, evaluation and activation. No training data or checkpoints are published.
 Preview the homepage in [English](docs/screens/en.png), [Hindi](docs/screens/hi.png) and [Marathi](docs/screens/mr.png).
+
+## Optional services
+
+* [API endpoints](docs/api.md) and [current database diagram](docs/database.md).
+* To enable optional garment concepts set GEMINI_API_KEY in the private .env and optionally GEMINI_IMAGE_MODEL, then recreate the API service. The default model is gemini-nano-banana-3. See [Gemini image generation](https://ai.google.dev/gemini-api/docs/image-generation) and [provider pricing](https://ai.google.dev/gemini-api/docs/pricing). Generation can incur charges. The explicit send action submits garment and free text to Google. Do not enter personal information. No key is required to save a manual design.
+* Speak now uses browser speech recognition when available. Check the language selector before starting. Speech can be processed by the browser provider. Edit or type a description in Designs. Example inputs include "navy shirt 1200", "मुझे एक ब्लाउज चाहिए" and "लाल कुर्ती पंधराशे रुपये". Orders recognizes a listed shop name, tomorrow and hours 10–17 IST. Review every field before sending. No automatic booking or payment.

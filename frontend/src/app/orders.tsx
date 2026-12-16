@@ -1,3 +1,5 @@
+import Image from "next/image";
+import { AppointmentVoice } from "./dictate";
 import { useEffect, useState } from "react";
 import { api, type T, type User } from "./client";
 import type { Shop, Design, Profile } from "./studio";
@@ -152,9 +154,10 @@ export default function Orders({
               });
             }}
           >
+            <AppointmentVoice t={t} shops={shops} />
             <label>
               {shop}
-              <select name="shop">
+              <select id="bookingShop" name="shop">
                 {shops.map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.name} · {s.city} · {s.service} ₹{s.paise / 100}
@@ -191,8 +194,8 @@ export default function Orders({
             </label>
             <label>
               {t("Appointment", "अपॉइंटमेंट", "भेट")} IST
-              <input required name="day" type="date" />
-              <select name="hour">
+              <input id="bookingDay" required name="day" type="date" />
+              <select id="bookingHour" name="hour">
                 {Array.from({ length: 8 }, (_, i) => (
                   <option key={i} value={i + 10}>
                     {i + 10}:00
@@ -314,6 +317,16 @@ export default function Orders({
               #{o.id.slice(0, 8)} · {o.design.garment} · {o.design.notes}{" "}
               {o.paise ? "₹" + o.paise / 100 : ""}
             </p>
+            {o.design.image && (
+              <Image
+                width={300}
+                height={300}
+                style={{ maxWidth: "100%", objectFit: "contain" }}
+                src={o.design.image}
+                unoptimized
+                alt="AI preview"
+              />
+            )}
             {o.profile && (
               <p>
                 {o.profile.name} ·{" "}

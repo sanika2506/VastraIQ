@@ -125,3 +125,24 @@ def test_worker_offline_and_cuts() -> None:
     assert a.post(url, json=data).json()["remaining"] == 150
     assert len(a.get(url).json()) == 1
     assert b.post("/api/v1/ai/fabric-classify", content=b"x").status_code == 503
+
+
+def test_design_fallback() -> None:
+    from unittest.mock import patch
+
+    import httpx
+
+    a = account("artist")
+    uri = "/api/v1/ai/design"
+    data = dict(garment="Shirt", notes="Navy")
+    assert a.post(uri, json=data).status_code == 422
+    with patch.dict(os.environ, GEMINI_API_KEY=""):
+        assert a.post(uri, json={**data, "consent": True}).status_code == 503
+    with (
+        patch.dict(os.environ, GEMINI_API_KEY="fixture"),
+        patch("designer.generate", side_effect=httpx.ConnectError("offline")),
+    ):
+        for _ in range(5):
+            assert a.post(uri, json={**data, "consent": True}).status_code == 503
+        assert a.post(uri, json={**data, "consent": True}).status_code == 429
+    assert a.post("/api/v1/designs", json=data).is_success
