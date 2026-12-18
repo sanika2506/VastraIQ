@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+if [[ -n "${MIGRATION_TARGET_URL:-}" ]]; then
+  export MIGRATION_SOURCE_URL="$DATABASE_URL"
+  export DATABASE_URL="$MIGRATION_TARGET_URL"
+fi
+
 case "$DATABASE_URL" in
   postgres://*) export DATABASE_URL="postgresql+psycopg://${DATABASE_URL#postgres://}" ;;
   postgresql://*) export DATABASE_URL="postgresql+psycopg://${DATABASE_URL#postgresql://}" ;;
@@ -8,6 +13,10 @@ esac
 
 cd /app/backend
 alembic upgrade head
+if [[ -n "${MIGRATION_TARGET_URL:-}" ]]; then
+  python /app/migrate_database.py
+  unset MIGRATION_SOURCE_URL MIGRATION_TARGET_URL
+fi
 uvicorn main:app --host 127.0.0.1 --port 8000 &
 api_pid=$!
 trap 'kill "$api_pid" 2>/dev/null || true' EXIT

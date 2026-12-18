@@ -5,6 +5,7 @@
 !frontend/**
 !deploy/
 !deploy/start.sh
+!deploy/migrate_database.py
 **/.env*
 **/.next
 **/node_modules

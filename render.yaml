@@ -8,16 +8,8 @@ services:
     healthCheckPath: /
     envVars:
       - key: DATABASE_URL
-        fromDatabase:
-          name: vastraiq-db
-          property: connectionString
+        sync: false
       - key: DATA_KEY
         generateValue: true
       - key: HTTPS
         value: "1"
-
-databases:
-  - name: vastraiq-db
-    region: singapore
-    plan: free
-    ipAllowList: []

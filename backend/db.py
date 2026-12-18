@@ -12,7 +12,9 @@ from sqlalchemy import (
     create_engine,
 )
 
-engine = create_engine(os.getenv("DATABASE_URL", "sqlite:///silai.db"))
+engine = create_engine(
+    os.getenv("DATABASE_URL", "sqlite:///silai.db"), pool_pre_ping=True
+)
 meta = MetaData()
 
 
