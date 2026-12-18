@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import L from "leaflet";
 import type { Point } from "./shop-map-data";
+import type { ShopRoute } from "./shop-route";
 
 export type MapPin = Point & { id: string; label: string };
 export type MapArea = {
@@ -18,6 +19,8 @@ export default function MapCanvas({
   pins,
   selected,
   viewer,
+  route,
+  routeSummary,
   onSelect,
   onPick,
   onArea,
@@ -30,6 +33,8 @@ export default function MapCanvas({
   pins: MapPin[];
   selected?: string;
   viewer?: Point | null;
+  route?: ShopRoute | null;
+  routeSummary?: string;
   onSelect?: (id: string) => void;
   onPick?: (point: Point) => void;
   onArea?: (area: MapArea | null) => void;
@@ -121,9 +126,38 @@ export default function MapCanvas({
   }, [viewer]);
 
   useEffect(() => {
+    const instance = map.current;
+    if (!instance || !route || !viewer) return;
+    const outline = L.polyline(route.path, {
+      color: "#fff",
+      weight: 9,
+      interactive: false,
+    }).addTo(instance);
+    const line = L.polyline(route.path, {
+      className: "shop-route-line",
+      color: "#175bd4",
+      weight: 5,
+      interactive: false,
+    }).addTo(instance);
+    const bounds = line.getBounds().extend(viewer);
+    const destination = pins.find((pin) => pin.id === selected);
+    if (destination) bounds.extend(destination);
+    instance.fitBounds(bounds, {
+      paddingTopLeft: [48, 70],
+      paddingBottomRight: [32, 40],
+      maxZoom: 17,
+      animate: false,
+    });
+    return () => {
+      line.remove();
+      outline.remove();
+    };
+  }, [route, viewer, pins, selected]);
+
+  useEffect(() => {
     const pin = pins.find((candidate) => candidate.id === selected);
-    if (pin) map.current?.panInside(pin, { padding: [38, 38] });
-  }, [pins, selected]);
+    if (pin && !route) map.current?.panInside(pin, { padding: [38, 38] });
+  }, [pins, selected, route]);
 
   function showArea() {
     const bounds = map.current?.getBounds();
@@ -138,6 +172,11 @@ export default function MapCanvas({
 
   return (
     <div className="shop-map-shell">
+      {route && (
+        <strong role="status" className="shop-route-summary">
+          {routeSummary}
+        </strong>
+      )}
       <div
         ref={container}
         className="shop-map-canvas"

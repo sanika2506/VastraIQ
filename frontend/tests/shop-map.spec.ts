@@ -67,4 +67,37 @@ test("shop search, map pins, nearby distance and directions work together", asyn
     "href",
     "https://www.google.com/maps/dir/?api=1&destination=18.52%2C73.85&travelmode=walking",
   );
+  await context.setGeolocation({ latitude: 18.51, longitude: 73.84 });
+  await page.route("https://routing.openstreetmap.de/**", (request) =>
+    request.fulfill({
+      json: {
+        code: "Ok",
+        routes: [
+          {
+            distance: 2100,
+            duration: 1450,
+            geometry: {
+              coordinates: [
+                [73.84, 18.51],
+                [73.85, 18.52],
+              ],
+            },
+          },
+        ],
+      },
+    }),
+  );
+  await map.getByRole("button", { name: "Market Studio" }).click();
+  const routing = page.waitForRequest("https://routing.openstreetmap.de/**");
+  await page.getByRole("button", { name: "Route from my location" }).click();
+  expect((await routing).url()).toContain(
+    "/routed-foot/route/v1/driving/73.84000,18.51000;73.85000,18.52000",
+  );
+  await expect(page.locator(".shop-route-summary")).toHaveText(
+    "2.1 km · About 25 min",
+  );
+  await expect(map.locator(".shop-route-line")).toBeVisible();
+  await page.getByRole("button", { name: "Clear my location" }).click();
+  await expect(map.locator(".shop-route-line")).toHaveCount(0);
+  await expect(page.locator(".shop-route-summary")).toHaveCount(0);
 });

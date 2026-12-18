@@ -1,7 +1,8 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { getShopRoute, type ShopRoute } from "./shop-route";
 import type { T } from "./client";
 import type { Shop } from "./studio";
 import type { MapArea } from "./shop-map-canvas";
@@ -49,16 +50,24 @@ export default function ShopLocator({
   const [locating, setLocating] = useState(false);
   const [locationError, setLocationError] = useState(false);
   const [mode, setMode] = useState("driving");
+  const [route, setRoute] = useState<ShopRoute | null>(null);
+  const [routing, setRouting] = useState(false);
+  const [routeError, setRouteError] = useState(false);
+  const request = useRef<AbortController | null>(null);
   const mapPanel = useRef<HTMLDivElement>(null);
   const [scrollToMap, setScrollToMap] = useState(false);
   useEffect(() => {
     if (!scrollToMap || !mapVisible) return;
     mapPanel.current?.scrollIntoView({ block: "nearest" });
   }, [mapVisible, scrollToMap]);
-  const pins = shops.flatMap((shop) => {
-    const point = shopPoint(shop);
-    return point ? [{ ...point, id: shop.id, label: shop.name }] : [];
-  });
+  const pins = useMemo(
+    () =>
+      shops.flatMap((shop) => {
+        const point = shopPoint(shop);
+        return point ? [{ ...point, id: shop.id, label: shop.name }] : [];
+      }),
+    [shops],
+  );
   const matches = shops
     .filter((shop) => {
       const point = shopPoint(shop);
@@ -74,6 +83,84 @@ export default function ShopLocator({
     });
   if (viewer) matches.sort((a, b) => (a.km ?? Infinity) - (b.km ?? Infinity));
   const active = matches.find(({ shop }) => shop.id === activeId);
+  const destinationId = active?.shop.id;
+  const destinationLat = active?.point?.lat;
+  const destinationLng = active?.point?.lng;
+  const destinationKey = JSON.stringify([
+    destinationId,
+    destinationLat,
+    destinationLng,
+  ]);
+  const [previousDestination, setPreviousDestination] =
+    useState(destinationKey);
+  if (previousDestination !== destinationKey) {
+    setPreviousDestination(destinationKey);
+    setRoute(null);
+    setRouting(false);
+    setRouteError(false);
+    setLocating(false);
+  }
+  useEffect(() => {
+    return () => request.current?.abort();
+  }, [destinationId, destinationLat, destinationLng, mapVisible, mode]);
+
+  function clearRoute() {
+    request.current?.abort();
+    setRoute(null);
+    setRouteError(false);
+    setRouting(false);
+    setLocating(false);
+  }
+
+  async function showRoute() {
+    if (!active?.point || mode === "transit") return;
+    clearRoute();
+    setLocationError(false);
+    const controller = new AbortController();
+    request.current = controller;
+    const { signal } = controller;
+    setRouting(true);
+    let origin: Point;
+    try {
+      const { coords } = await new Promise<GeolocationPosition>(
+        (resolve, reject) =>
+          navigator.geolocation.getCurrentPosition(resolve, reject, {
+            timeout: 12000,
+            maximumAge: 0,
+            enableHighAccuracy: true,
+          }),
+      );
+      if (signal.aborted) return;
+      origin = { lat: coords.latitude, lng: coords.longitude };
+      setViewer(origin);
+    } catch {
+      if (!signal.aborted) {
+        setLocationError(true);
+        setRouting(false);
+      }
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      controller.abort();
+      setRouting(false);
+      setRouteError(true);
+    }, 15000);
+    signal.addEventListener("abort", () => clearTimeout(timer), { once: true });
+    try {
+      const result = await getShopRoute(origin, active.point, mode, signal);
+      if (!signal.aborted) {
+        setRoute(result);
+        mapPanel.current
+          ?.querySelector(".shop-map-canvas")
+          ?.scrollIntoView({ block: "nearest" });
+      }
+    } catch {
+      if (!signal.aborted) setRouteError(true);
+    } finally {
+      clearTimeout(timer);
+      if (!signal.aborted) setRouting(false);
+    }
+  }
   const mapLabel = t(
     "Tailor shop map",
     "दर्जी की दुकानों का नक्शा",
@@ -87,6 +174,9 @@ export default function ShopLocator({
   );
 
   function locate() {
+    clearRoute();
+    const controller = new AbortController();
+    request.current = controller;
     setLocationError(false);
     if (!navigator.geolocation) {
       setLocationError(true);
@@ -95,13 +185,14 @@ export default function ShopLocator({
     setLocating(true);
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => {
+        if (controller.signal.aborted) return;
         setViewer({ lat: coords.latitude, lng: coords.longitude });
         setArea(null);
-        setActiveId("");
         setMapVisible(true);
         setLocating(false);
       },
       () => {
+        if (controller.signal.aborted) return;
         setLocationError(true);
         setLocating(false);
       },
@@ -110,6 +201,7 @@ export default function ShopLocator({
   }
 
   function selectShop(id: string) {
+    clearRoute();
     setActiveId(id);
     setMapVisible(true);
   }
@@ -122,6 +214,7 @@ export default function ShopLocator({
           className="light"
           aria-pressed={mapVisible}
           onClick={() => {
+            clearRoute();
             setArea(null);
             setMapVisible(!mapVisible);
           }}
@@ -133,7 +226,7 @@ export default function ShopLocator({
         <button
           type="button"
           className="light"
-          disabled={locating}
+          disabled={locating || routing}
           onClick={locate}
         >
           {locating
@@ -144,7 +237,10 @@ export default function ShopLocator({
           <button
             type="button"
             className="light"
-            onClick={() => setViewer(null)}
+            onClick={() => {
+              clearRoute();
+              setViewer(null);
+            }}
           >
             {t("Clear my location", "मेरा स्थान हटाएँ", "माझे स्थान काढा")}
           </button>
@@ -167,11 +263,25 @@ export default function ShopLocator({
             pins={pins}
             selected={active?.shop.id}
             viewer={viewer}
+            route={active?.point ? route : null}
+            routeSummary={
+              route
+                ? [
+                    route.metres < 1000
+                      ? `${route.metres} m`
+                      : `${(route.metres / 1000).toFixed(1)} km`,
+                    `${t("About", "लगभग", "सुमारे")} ${route.minutes} ${t("min", "मिनट", "मिनिटे")}`,
+                  ].join(" · ")
+                : undefined
+            }
             onSelect={(id) => {
               setArea(null);
               selectShop(id);
             }}
-            onArea={setArea}
+            onArea={(bounds) => {
+              clearRoute();
+              setArea(bounds);
+            }}
             areaLabel={t("Search this area", "इस इलाके में खोजें", "या भागात शोधा")}
             fitLabel={t(
               "Show all results",
@@ -202,7 +312,10 @@ export default function ShopLocator({
               {t("Directions mode", "यात्रा का तरीका", "प्रवासाचा प्रकार")}
               <select
                 value={mode}
-                onChange={(event) => setMode(event.target.value)}
+                onChange={(event) => {
+                  clearRoute();
+                  setMode(event.target.value);
+                }}
               >
                 <option value="driving">{t("Driving", "गाड़ी", "गाडी")}</option>
                 <option value="walking">{t("Walking", "पैदल", "पायी")}</option>
@@ -214,6 +327,89 @@ export default function ShopLocator({
                 </option>
               </select>
             </label>
+          )}
+          {active?.point && (
+            <div className="shop-route-panel">
+              {mode !== "transit" && (
+                <>
+                  <div className="shop-locator-actions">
+                    <button
+                      type="button"
+                      disabled={routing || locating}
+                      onClick={showRoute}
+                    >
+                      {routing
+                        ? t(
+                            "Finding route…",
+                            "रास्ता खोज रहे हैं…",
+                            "मार्ग शोधत आहे…",
+                          )
+                        : route
+                          ? t(
+                              "Refresh route",
+                              "रास्ता अपडेट करें",
+                              "मार्ग अद्ययावत करा",
+                            )
+                          : t(
+                              "Route from my location",
+                              "मेरे स्थान से रास्ता",
+                              "माझ्या स्थानावरून मार्ग",
+                            )}
+                    </button>
+                    {(route || routing) && (
+                      <button
+                        type="button"
+                        className="light"
+                        onClick={clearRoute}
+                      >
+                        {t("Clear route", "रास्ता हटाएँ", "मार्ग काढा")}
+                      </button>
+                    )}
+                  </div>
+                  <small>
+                    {t(
+                      "Routing shares both locations with",
+                      "रास्ते के लिए दोनों स्थान साझा होते हैं",
+                      "मार्गासाठी दोन्ही स्थाने शेअर केली जातात",
+                    )}{" "}
+                    <a
+                      href="https://routing.openstreetmap.de/about.html"
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      OSRM / FOSSGIS
+                    </a>
+                    {" · "}
+                    <a
+                      href="https://www.openstreetmap.org/fixthemap"
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      {t("Fix the map", "नक्शा सुधारें", "नकाशा सुधारा")}
+                    </a>
+                  </small>
+                </>
+              )}
+              <div role="status">
+                {routeError &&
+                  t(
+                    "Route unavailable. Retry or open Google Maps.",
+                    "रास्ता नहीं मिला। फिर कोशिश करें या Google Maps खोलें।",
+                    "मार्ग मिळाला नाही. पुन्हा प्रयत्न करा किंवा Google Maps उघडा.",
+                  )}
+              </div>
+              <a
+                href={directions(active.point, mode)}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {t(
+                  "Open in Google Maps",
+                  "Google Maps में खोलें",
+                  "Google Maps मध्ये उघडा",
+                )}
+              </a>
+            </div>
           )}
         </div>
       )}
