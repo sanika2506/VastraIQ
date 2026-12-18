@@ -1,0 +1,14 @@
+**
+!backend/
+!backend/**
+!frontend/
+!frontend/**
+!deploy/
+!deploy/start.sh
+**/.env*
+**/.next
+**/node_modules
+**/__pycache__
+**/.pytest_cache
+**/test-results
+**/*.db
