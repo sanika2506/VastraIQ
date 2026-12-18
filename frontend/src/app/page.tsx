@@ -3,6 +3,7 @@ import { useState, useEffect } from "react";
 import { Scissors, Languages, ArrowRight, X } from "lucide-react";
 import { api, type T, type User } from "./client";
 import Intro from "./intro/Intro";
+import ReplayIntro from "./intro/ReplayIntro";
 import Studio from "./studio";
 import { invalidField } from "./labels";
 export default function Home() {
@@ -153,13 +154,17 @@ export default function Home() {
                   )}
                 </button>
               </div>
+              <ReplayIntro t={t} />
             </div>
             <Intro t={t} />
           </section>
         ) : (
-          <h2>
-            {user.role === "customer" ? customer : tailor} · {user.email}
-          </h2>
+          <div className="account-heading">
+            <h2>
+              {user.role === "customer" ? customer : tailor} · {user.email}
+            </h2>
+            <ReplayIntro t={t} />
+          </div>
         )}
         {!mode && error && (
           <p role="alert">{t("Try again", "फिर कोशिश करें", "पुन्हा प्रयत्न करा")}</p>

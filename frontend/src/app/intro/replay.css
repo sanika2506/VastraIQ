@@ -1,0 +1,151 @@
+.replay-intro {
+  background: transparent;
+  color: var(--indigo, #1e3151);
+  padding: 0 3px;
+  border: none;
+  gap: 9px;
+  font-size: 0.9rem;
+  min-height: 44px;
+}
+.hero-copy .replay-intro {
+  margin-top: 13px;
+}
+.replay-intro svg {
+  width: 29px;
+  height: 29px;
+  padding: 7px 6px 7px 8px;
+  border-radius: 50%;
+  border: 1px solid #c78c21;
+}
+.replay-intro:is(:hover, :focus-visible) svg {
+  background: var(--indigo, #1e3151);
+  border-color: transparent;
+  color: #ffdf92;
+}
+.replay-intro span {
+  font-size: 0.81rem;
+  color: #675862;
+  padding-inline-start: 10px;
+  border-inline-start: 1px solid #cfb99e;
+  font-variant-numeric: tabular-nums;
+}
+.account-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 12px;
+}
+.account-heading h2 {
+  min-width: 0;
+}
+html:has(.silai-film[open]) {
+  overflow: hidden;
+}
+.silai-film {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  border: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  color: #ffedc9;
+  background: #050305;
+  overflow: hidden;
+  --progress: 0;
+}
+.silai-film::backdrop,
+.silai-film[data-ready] {
+  background: transparent;
+}
+.silai-film figure {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+}
+.silai-film:not([data-ready]) figure {
+  visibility: hidden;
+}
+.silai-film :is(canvas, video) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+.silai-film video {
+  background: #050305;
+}
+.silai-film [role="status"] {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 2rem;
+  text-align: center;
+}
+.film-controls {
+  position: absolute;
+  top: max(20px, 4vh, env(safe-area-inset-top));
+  right: max(16px, 4vw, env(safe-area-inset-right));
+  display: flex;
+  gap: 10px;
+}
+.film-controls button {
+  border-radius: 30px;
+  min-height: 46px;
+  min-width: 46px;
+  padding: 10px 16px;
+  font-size: 14px;
+  color: inherit;
+  background: #10070b99;
+  border-color: #fbe8c075;
+}
+.film-controls [aria-label] {
+  padding: 10px;
+}
+.film-controls button:is(:hover, :focus-visible) {
+  background: #471723;
+  outline: 2px solid #fbe8c0;
+  outline-offset: 3px;
+}
+.silai-film figcaption {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  left: 5vw;
+  right: 5vw;
+  bottom: max(7vh, env(safe-area-inset-bottom));
+  opacity: var(--caption, 0);
+  text-shadow: 0 1px 12px #0009;
+}
+.silai-film:lang(en) figcaption {
+  font-size: clamp(10px, 1vw, 13px);
+  text-transform: uppercase;
+  letter-spacing: 0.17em;
+}
+.silai-film i {
+  width: clamp(62px, 10vw, 150px);
+  height: 1px;
+  background: #ffdda050;
+}
+.silai-film i::before {
+  content: "";
+  display: block;
+  height: 1px;
+  background: #ffdda0;
+  transform-origin: left;
+  transform: scaleX(var(--progress));
+}
+@media (max-width: 760px) {
+  .hero:has(.replay-intro) {
+    gap: 1.15rem;
+  }
+  .hero-copy .replay-intro {
+    margin-top: 6px;
+  }
+}

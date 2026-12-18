@@ -150,3 +150,109 @@ test("a returning visitor sees a localized wake page and recovers automatically"
   });
   await expect(page.locator("#shop-search")).toBeEnabled();
 });
+
+test("replay is opt-in, repeatable, localized and preserves search", async ({
+  page,
+}) => {
+  const filmRequests: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes("/atelier/")) filmRequests.push(request.url());
+  });
+  await page.goto("/");
+  await expect(page.locator(".atelier canvas")).toBeHidden({ timeout: 4000 });
+  await page.locator("#shop-search").fill("Pune");
+  expect(filmRequests).toEqual([]);
+  const replay = page.getByRole("button", {
+    name: "Replay Intro",
+    exact: true,
+  });
+  await replay.click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".silai-film")).toHaveCount(0);
+  await expect(replay).toBeFocused();
+  for (const [value, button, skip] of [
+    ["1", "परिचय फिर देखें", "इंट्रो छोड़ें"],
+    ["2", "प्रस्तावना पुन्हा पाहा", "प्रस्तावना वगळा"],
+  ]) {
+    await page.locator("header select").selectOption(value);
+    const play = page.getByRole("button", { name: button });
+    await play.click();
+    await page.getByRole("button", { name: skip }).click();
+    await expect(play).toBeFocused();
+    await expect(page.locator("#shop-search")).toHaveValue("Pune");
+  }
+  await page.reload();
+  await expect(
+    page.getByRole("button", { name: "प्रस्तावना पुन्हा पाहा" }),
+  ).toBeVisible();
+  await expect(page.locator(".silai-film")).toHaveCount(0);
+  await expect(page.locator(".atelier canvas")).toBeHidden();
+  expect(await page.evaluate(() => localStorage.getItem("silai.intro"))).toBe(
+    "1",
+  );
+});
+
+test("replay remains accessible when signed in and missing media never traps the visitor", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.route("**/api/v1/me", (r) =>
+    r.fulfill({ json: { email: "demo@example.com", role: "tailor" } }),
+  );
+  await page.addInitScript(() =>
+    Object.defineProperty(window, "WebGL2RenderingContext", {
+      value: undefined,
+    }),
+  );
+  await page.route("**/atelier/film.mp4", (r) => r.abort());
+  await page.goto("/");
+  await page.getByText("Sign out").waitFor();
+  const button = page.getByRole("button", { name: "Replay Intro" });
+  await button.click();
+  await expect(page.getByRole("dialog")).toContainText("couldn’t load");
+  await page.getByRole("button", { name: "Close" }).click();
+  await expect(button).toBeFocused();
+  await expect(page.locator("#shop-search")).toBeEnabled();
+});
+
+test("full WebGL replay plays all five chapters, pauses and releases its renderer", async ({
+  page,
+}) => {
+  test.skip(!process.env.FILM_TEST);
+  test.setTimeout(60000);
+  await page.setViewportSize({ width: 960, height: 540 });
+  const models = new Set<string>();
+  page.on("response", (r) => {
+    if (r.ok() && r.url().endsWith(".glb")) models.add(r.url());
+  });
+  await page.goto("/");
+  const button = page.getByRole("button", { name: "Replay Intro" });
+  await button.click();
+  const caption = page.locator(".silai-film figcaption span");
+  await expect(caption).toHaveText("A single thread", { timeout: 16000 });
+  await page.getByRole("button", { name: "Pause" }).click();
+  const progress = () =>
+    page
+      .locator(".silai-film")
+      .evaluate((el) => getComputedStyle(el).getPropertyValue("--progress"));
+  const now = await progress();
+  await page.waitForTimeout(400);
+  expect(await progress()).toBe(now);
+  await page.getByRole("button", { name: "Resume" }).click();
+  for (const chapter of [
+    "The weave",
+    "The atelier",
+    "The master tailor",
+    "The final stitch",
+  ]) {
+    await expect(caption).toHaveText(chapter, { timeout: 12000 });
+  }
+  expect(models.size).toBe(3);
+  await expect(page.locator(".silai-film")).toHaveCount(0, { timeout: 10000 });
+  await expect(button).toBeFocused();
+  await button.click();
+  await expect(caption).toHaveText("A single thread", { timeout: 10000 });
+  await page.getByRole("button", { name: "Skip intro" }).click();
+  await expect(page.locator(".silai-film canvas")).toHaveCount(0);
+});
