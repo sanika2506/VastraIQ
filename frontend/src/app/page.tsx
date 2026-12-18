@@ -2,6 +2,7 @@
 import { useState, useEffect } from "react";
 import { Scissors, Languages, ArrowRight, X } from "lucide-react";
 import { api, type T, type User } from "./client";
+import Intro from "./intro/Intro";
 import Studio from "./studio";
 export default function Home() {
   const [lang, L] = useState(0),
@@ -13,11 +14,20 @@ export default function Home() {
   const t: T = (...a) => a[lang];
   function language(i: number) {
     L(i);
-    localStorage.setItem("language", String(i));
+    try {
+      localStorage.setItem("language", String(i));
+    } catch {
+      /* Keep this page usable with storage disabled. */
+    }
     document.documentElement.lang = ["en-IN", "hi-IN", "mr-IN"][i];
   }
   useEffect(() => {
-    const saved = localStorage.getItem("language");
+    let saved: string | null = null;
+    try {
+      saved = localStorage.getItem("language");
+    } catch {
+      /* Private storage can be unavailable. */
+    }
     queueMicrotask(() => (saved ? language(Number(saved)) : M("language")));
     api("me")
       .then(U)
@@ -46,6 +56,7 @@ export default function Home() {
   }
   return (
     <>
+      <Intro t={t} />
       <header>
         <strong>
           <Scissors /> SilaiAI

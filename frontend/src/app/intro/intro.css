@@ -1,0 +1,105 @@
+.silai-film {
+  display: none;
+}
+html[data-film] {
+  overflow: hidden;
+  background: #050305;
+}
+html[data-film] .silai-film {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  isolation: isolate;
+  color: #ffedc9;
+  background: #050305;
+  touch-action: none;
+  --film-progress: 0;
+}
+html[data-film] .shade {
+  visibility: hidden;
+}
+html[data-film] .silai-film[data-ready] {
+  background: transparent;
+}
+.silai-film canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.silai-film button {
+  position: absolute;
+  right: max(env(safe-area-inset-right), 4.3vw);
+  top: max(env(safe-area-inset-top), 4.8vh);
+  font: inherit;
+  font-size: 13px;
+  letter-spacing: 0.065em;
+  padding: 4px 4px 4px 18px;
+  background: #10070b40;
+  border: 1px solid #fbe8c044;
+  color: inherit;
+  gap: 14px;
+  min-height: 48px;
+  transition: background 0.2s;
+}
+.silai-film button:hover,
+.silai-film button:focus-visible {
+  background: #471723;
+  outline: 2px solid #fbe8c0;
+  outline-offset: 3px;
+}
+.silai-film button svg {
+  height: 36px;
+  width: 36px;
+  padding: 8px;
+  border-radius: 100%;
+  background: #ffedc91a;
+}
+.silai-film figcaption {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  position: absolute;
+  bottom: max(7vh, env(safe-area-inset-bottom));
+  left: 5vw;
+  right: 5vw;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  text-shadow: 0 1px 12px #0009;
+  pointer-events: none;
+}
+.silai-film i {
+  display: block;
+  width: clamp(72px, 10vw, 155px);
+  height: 1px;
+  background: #f7dea54d;
+}
+.silai-film i:before {
+  display: block;
+  content: "";
+  height: 1px;
+  background: #ffdda0;
+  transform-origin: left;
+  transform: scaleX(var(--film-progress));
+}
+.silai-film figure {
+  margin: 0;
+}
+@media (max-width: 650px) {
+  .silai-film figcaption {
+    font-size: 10px;
+    gap: 12px;
+    letter-spacing: 0.14em;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-film] .silai-film {
+    display: none;
+  }
+}
+.silai-film figure {
+  height: 100%;
+}
