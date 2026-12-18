@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import L from "leaflet";
 import type { Point } from "./shop-map-data";
 import type { ShopRoute } from "./shop-route";
+import type { T } from "./client";
 
 export type MapPin = Point & { id: string; label: string };
 export type MapArea = {
@@ -14,6 +15,7 @@ export type MapArea = {
 };
 
 export default function MapCanvas({
+  t,
   label,
   unavailable,
   pins,
@@ -28,6 +30,7 @@ export default function MapCanvas({
   fitLabel,
   centerLabel,
 }: {
+  t: T;
   label: string;
   unavailable: string;
   pins: MapPin[];
@@ -54,7 +57,11 @@ export default function MapCanvas({
 
   useEffect(() => {
     const node = container.current!;
-    const instance = L.map(node, { scrollWheelZoom: false, maxZoom: 19 });
+    const instance = L.map(node, {
+      scrollWheelZoom: false,
+      maxZoom: 19,
+      zoomControl: false,
+    });
     instance.setView([21, 78.5], 5);
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 19,
@@ -82,6 +89,18 @@ export default function MapCanvas({
       hasFitted.current = false;
     };
   }, []);
+
+  const zoomInTitle = t("Zoom in", "बड़ा करें", "मोठे करा");
+  const zoomOutTitle = t("Zoom out", "छोटा करें", "लहान करा");
+  useEffect(() => {
+    if (!map.current) return;
+    const controls = L.control
+      .zoom({ zoomInTitle, zoomOutTitle })
+      .addTo(map.current);
+    return () => {
+      controls.remove();
+    };
+  }, [zoomInTitle, zoomOutTitle]);
 
   useEffect(() => {
     const instance = map.current;

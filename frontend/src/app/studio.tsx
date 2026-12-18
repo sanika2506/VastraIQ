@@ -1,8 +1,15 @@
 import { useEffect, useState } from "react";
 import { api, type User, type T } from "./client";
-import { Dictate, interpret, Generate } from "./dictate";
-import Image from "next/image";
-import Fabric from "./fabric";
+import { Dictate, Generate, interpret } from "./dictate";
+import {
+  defaultPreview,
+  GarmentPreview,
+  PreviewFields,
+  type Preview,
+} from "./garment-preview";
+import { garmentLabel, measurementLabels } from "./labels";
+import MeasureGuide from "./measure-guide";
+import { shopAddress, shopName } from "./shop-profile";
 import Cutting from "./cutting";
 import Orders from "./orders";
 import ShopLocator from "./shop-locator";
@@ -15,12 +22,14 @@ export type Shop = ShopLocation & {
   service: string;
   paise: number;
   demo: number;
+  reviews?: { rating: number; review: string }[];
 };
 export type Profile = { id: string; name: string; mm: Record<string, number> };
 export type Design = {
   id: string;
   garment: string;
   image?: string;
+  preview?: Preview | null;
   notes: string;
 };
 export default function Studio({
@@ -44,6 +53,7 @@ export default function Studio({
     [large, F] = useState(false);
   const [brief, H] = useState(""),
     [garment, G] = useState("Kurti");
+  const [preview, setPreview] = useState(defaultPreview);
   const customer = user?.role === "customer";
   useEffect(() => {
     let active = true;
@@ -103,20 +113,20 @@ export default function Studio({
     if (index >= 0) G(garments[index]);
     if (price) L(price);
   }
-  const fields: Record<string, string> = {
-    chest: t("Chest", "छाती", "छाती"),
-    waist: t("Waist", "कमर", "कंबर"),
-    hip: t("Hip", "कूल्हे", "नितंब"),
-    shoulder: t("Shoulder", "कंधा", "खांदा"),
-    sleeve: t("Sleeve", "बांह", "बाही"),
-    length: t("Length", "लंबाई", "लांबी"),
-    neck: t("Neck", "गला", "गळा"),
-    armhole: t("Armhole", "आर्महोल", "मुंढा"),
-    inseam: t("Inseam", "भीतरी लंबाई", "आतील लांबी"),
-  };
+  const fields = measurementLabels(t);
   const found = shops.filter(
     (s) =>
-      [s.name, s.city, s.service, s.address].join(" ")
+      [
+        s.name,
+        s.city,
+        s.service,
+        s.address,
+        shopName(s, t),
+        shopAddress(s, t),
+        garmentLabel(s.service, t),
+        garmentLabel(s.city, t),
+      ]
+        .join(" ")
         .toLowerCase()
         .includes(query.trim().toLowerCase()) &&
       (!limit || s.paise <= +limit * 100),
@@ -131,6 +141,7 @@ export default function Studio({
         {labels.map((l, i) => (
           <button
             key={i}
+            id={i === 0 ? "find-tab" : undefined}
             className={tab === i ? "" : "light"}
             onClick={() => {
               A(i);
@@ -149,7 +160,15 @@ export default function Studio({
         </button>
       </nav>
       <h2>{labels[tab]}</h2>
-      {state === "loading" && <p role="status">…</p>}
+      {state === "loading" && (
+        <p role="status" className="startup">
+          {t(
+            "Connecting to SilaiAI. The first visit may take a minute.",
+            "SilaiAI से जुड़ रहे हैं। पहली बार एक मिनट लग सकता है।",
+            "SilaiAI शी जोडत आहोत. पहिल्यांदा एक मिनिट लागू शकते.",
+          )}
+        </p>
+      )}
       {state === "error" && (
         <button onClick={() => R((v) => v + 1)}>
           {t(
@@ -167,7 +186,16 @@ export default function Studio({
               "दुकान, पता, शहर या परिधान",
               "दुकान, पत्ता, शहर किंवा पोशाख",
             )}
-            <input value={query} onChange={(e) => Q(e.target.value)} />
+            <input
+              id="shop-search"
+              placeholder={t(
+                "Try Pune or Kurti",
+                "पुणे या कुर्ती खोजें",
+                "पुणे किंवा कुर्ती शोधा",
+              )}
+              value={query}
+              onChange={(e) => Q(e.target.value)}
+            />
           </label>
           <label>
             {t("Budget", "बजट", "बजेट")} ₹
@@ -180,17 +208,40 @@ export default function Studio({
           </label>
         </div>
         {tab === 0 && <ShopLocator shops={found} t={t} loading={!!state} />}
+        {!state && !found.length && shops.length > 0 && (
+          <div className="shop-locator-actions">
+            <button
+              className="light"
+              onClick={() => {
+                Q("");
+                L("");
+              }}
+            >
+              {t("Show all tailors", "सभी दर्जी दिखाएँ", "सर्व शिंपी दाखवा")}
+            </button>
+            {Array.from(new Set(shops.map((shop) => shop.city)))
+              .slice(0, 4)
+              .map((city) => (
+                <button
+                  key={city}
+                  className="light"
+                  onClick={() => {
+                    Q(garmentLabel(city, t));
+                    L("");
+                  }}
+                >
+                  {garmentLabel(city, t)}
+                </button>
+              ))}
+          </div>
+        )}
       </div>
       <div hidden={tab !== 1}>
-        {customer && <Fabric t={t} />}
         <form
           onSubmit={(e) => {
             e.preventDefault();
             if (!user) return signIn();
-            void run(
-              "designs",
-              Object.fromEntries(new FormData(e.currentTarget)),
-            );
+            void run("designs", { garment, notes: brief, preview });
           }}
         >
           <label>
@@ -201,10 +252,20 @@ export default function Studio({
               onChange={(e) => G(e.target.value)}
             >
               {garments.map((g) => (
-                <option key={g}>{g}</option>
+                <option key={g} value={g}>
+                  {garmentLabel(g, t)}
+                </option>
               ))}
             </select>
           </label>
+          {user?.role !== "tailor" && (
+            <PreviewFields
+              garment={garment}
+              preview={preview}
+              onChange={setPreview}
+              t={t}
+            />
+          )}
           <label>
             {t(
               "Fabric, colour, fit and details",
@@ -215,6 +276,11 @@ export default function Studio({
               value={brief}
               onChange={(e) => describe(e.target.value)}
               name="notes"
+              placeholder={t(
+                "Type here, e.g. a blue cotton kurti",
+                "यहाँ लिखें, जैसे नीली सूती कुर्ती",
+                "इथे लिहा, उदा. निळी सुती कुर्ती",
+              )}
               required
               maxLength={600}
             />
@@ -235,17 +301,13 @@ export default function Studio({
         {customer && !designs.length && empty}
         {designs.map((d) => (
           <article key={d.id}>
-            {d.image && (
-              <Image
-                src={d.image}
-                unoptimized
-                width={300}
-                height={300}
-                style={{ maxWidth: "100%", objectFit: "contain" }}
-                alt="AI preview"
-              />
-            )}
-            <b>{d.garment}</b>
+            <GarmentPreview
+              garment={d.garment}
+              preview={d.preview}
+              image={d.image}
+              t={t}
+            />
+            <b>{garmentLabel(d.garment, t)}</b>
             <p>{d.notes}</p>
             <button className="light" onClick={() => run("designs/" + d.id)}>
               {del}
@@ -254,6 +316,7 @@ export default function Studio({
         ))}
       </div>
       <div hidden={tab !== 2}>
+        <MeasureGuide t={t} />
         {customer ? (
           <>
             <form
@@ -279,7 +342,7 @@ export default function Studio({
                 <input name="name" maxLength={50} required />
               </label>
               <select
-                aria-label="Units"
+                aria-label={t("Units", "इकाई", "एकक")}
                 value={Number(inch)}
                 onChange={(e) => {
                   for (const el of e.target.form!.querySelectorAll<HTMLInputElement>(
@@ -293,8 +356,8 @@ export default function Studio({
                   I(!inch);
                 }}
               >
-                <option value="0">cm</option>
-                <option value="1">in</option>
+                <option value="0">{t("cm", "सेमी", "सेमी")}</option>
+                <option value="1">{t("in", "इंच", "इंच")}</option>
               </select>
               <div className="grid">
                 {Object.entries(fields).map(([k, v]) => (
@@ -324,7 +387,9 @@ export default function Studio({
                         fields[k] +
                         " " +
                         (n / unit).toFixed(2) +
-                        (inch ? " in" : " cm"),
+                        (inch
+                          ? t(" in", " इंच", " इंच")
+                          : t(" cm", " सेमी", " सेमी")),
                     )
                     .join(" · ")}
                 </p>
@@ -351,6 +416,13 @@ export default function Studio({
         />
       )}
       {tab === 4 && user?.role === "tailor" && <Cutting t={t} />}
+      <p className="coming-next">
+        {t(
+          "Coming next: Digital wardrobe and denim/wool identification.",
+          "जल्द आ रहा है: डिजिटल अलमारी और डेनिम व ऊन की पहचान।",
+          "लवकरच: डिजिटल कपाट आणि डेनिम व लोकरीची ओळख.",
+        )}
+      </p>
     </section>
   );
 }

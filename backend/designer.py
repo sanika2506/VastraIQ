@@ -86,6 +86,8 @@ def concept(data: Brief, user: User = Depends(customer)) -> str:
         requests[user["id"]] = recent + [now]
     try:
         reference = generate(data, key)
+    except httpx.HTTPStatusError as exc:
+        raise HTTPException(429 if exc.response.status_code == 429 else 503) from exc
     except (ValueError, httpx.HTTPError):
         raise HTTPException(503)
     return save(

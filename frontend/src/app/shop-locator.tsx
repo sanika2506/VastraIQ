@@ -5,6 +5,14 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { getShopRoute, type ShopRoute } from "./shop-route";
 import type { T } from "./client";
 import type { Shop } from "./studio";
+import { garmentLabel } from "./labels";
+import {
+  ShopReviews,
+  SampleWork,
+  sampleIndex,
+  shopAddress,
+  shopName,
+} from "./shop-profile";
 import type { MapArea } from "./shop-map-canvas";
 import {
   directions,
@@ -64,9 +72,11 @@ export default function ShopLocator({
     () =>
       shops.flatMap((shop) => {
         const point = shopPoint(shop);
-        return point ? [{ ...point, id: shop.id, label: shop.name }] : [];
+        return point
+          ? [{ ...point, id: shop.id, label: shopName(shop, t) }]
+          : [];
       }),
-    [shops],
+    [shops, t],
   );
   const matches = shops
     .filter((shop) => {
@@ -258,6 +268,7 @@ export default function ShopLocator({
       {mapVisible && (
         <div className="shop-map-panel" ref={mapPanel}>
           <MapCanvas
+            t={t}
             label={mapLabel}
             unavailable={tileMessage(t)}
             pins={pins}
@@ -268,8 +279,8 @@ export default function ShopLocator({
               route
                 ? [
                     route.metres < 1000
-                      ? `${route.metres} m`
-                      : `${(route.metres / 1000).toFixed(1)} km`,
+                      ? `${route.metres} ${t("m", "मी", "मी")}`
+                      : `${(route.metres / 1000).toFixed(1)} ${t("km", "किमी", "किमी")}`,
                     `${t("About", "लगभग", "सुमारे")} ${route.minutes} ${t("min", "मिनट", "मिनिटे")}`,
                   ].join(" · ")
                 : undefined
@@ -300,8 +311,11 @@ export default function ShopLocator({
           )}
           {active?.point && (
             <div className="shop-map-selection" aria-live="polite">
-              <strong>{active.shop.name}</strong>
-              <span>{active.shop.address || active.shop.city}</span>
+              <strong>{shopName(active.shop, t)}</strong>
+              <span>
+                {shopAddress(active.shop, t) ||
+                  garmentLabel(active.shop.city, t)}
+              </span>
               <a href={`#${active.shop.id}`}>
                 {t("View profile", "प्रोफ़ाइल देखें", "प्रोफाइल पाहा")}
               </a>
@@ -414,63 +428,76 @@ export default function ShopLocator({
         </div>
       )}
       <div className="grid shop-directory">
-        {matches.map(({ shop, point, km }) => (
-          <article
-            key={shop.id}
-            id={shop.id}
-            className={
-              activeId === shop.id && mapVisible ? "shop-card-selected" : ""
-            }
-          >
-            <small>
-              {shop.demo ? "DEMO · " : ""}
-              {shop.city}
-              {km !== null ? ` · ${km.toFixed(1)} km` : ""}
-            </small>
-            <h3>{shop.name}</h3>
-            <p>
-              {shop.service} · ₹{shop.paise / 100}
-            </p>
-            {shop.address && <p>{shop.address}</p>}
-            {shop.hours && (
+        {matches.map(({ shop, point, km }) => {
+          const index = sampleIndex(shop);
+          return (
+            <article
+              key={shop.id}
+              id={shop.id}
+              className={
+                activeId === shop.id && mapVisible ? "shop-card-selected" : ""
+              }
+            >
+              {index >= 0 && <SampleWork index={index} t={t} />}
+              <small>
+                {garmentLabel(shop.city, t)}
+                {km !== null
+                  ? ` · ${km.toFixed(1)} ${t("km", "किमी", "किमी")}`
+                  : ""}
+              </small>
+              <h3>{shopName(shop, t)}</h3>
               <p>
-                {t("Hours", "समय", "वेळा")} · {shop.hours}
+                {garmentLabel(shop.service, t)} ·{" "}
+                {t(
+                  `From ₹${shop.paise / 100}`,
+                  `₹${shop.paise / 100} से`,
+                  `₹${shop.paise / 100} पासून`,
+                )}
               </p>
-            )}
-            <div className="shop-card-actions">
-              {point ? (
-                <>
-                  <button
-                    type="button"
-                    className="light"
-                    onClick={() => {
-                      selectShop(shop.id);
-                      if (mapVisible)
-                        mapPanel.current?.scrollIntoView({ block: "nearest" });
-                      else setScrollToMap(true);
-                    }}
-                  >
-                    {viewMap}
-                  </button>
-                  <a
-                    href={directions(point, mode)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    {t("Directions", "दिशाएँ", "दिशानिर्देश")}
+              {shop.address && <p>{shopAddress(shop, t)}</p>}
+              <ShopReviews shop={shop} t={t} index={index} />
+              {shop.hours && (
+                <p>
+                  {t("Hours", "समय", "वेळा")} · {shop.hours}
+                </p>
+              )}
+              <div className="shop-card-actions">
+                {point ? (
+                  <>
+                    <button
+                      type="button"
+                      className="light"
+                      onClick={() => {
+                        selectShop(shop.id);
+                        if (mapVisible)
+                          mapPanel.current?.scrollIntoView({
+                            block: "nearest",
+                          });
+                        else setScrollToMap(true);
+                      }}
+                    >
+                      {viewMap}
+                    </button>
+                    <a
+                      href={directions(point, mode)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {t("Directions", "दिशाएँ", "दिशानिर्देश")}
+                    </a>
+                  </>
+                ) : (
+                  <small>{noPin}</small>
+                )}
+                {shop.phone && (
+                  <a href={`tel:${shop.phone.replace(/[^+0-9]/g, "")}`}>
+                    {t("Call shop", "दुकान को फ़ोन करें", "दुकानाला फोन करा")}
                   </a>
-                </>
-              ) : (
-                <small>{noPin}</small>
-              )}
-              {shop.phone && (
-                <a href={`tel:${shop.phone.replace(/[^+0-9]/g, "")}`}>
-                  {t("Call shop", "दुकान को फ़ोन करें", "दुकानाला फोन करा")}
-                </a>
-              )}
-            </div>
-          </article>
-        ))}
+                )}
+              </div>
+            </article>
+          );
+        })}
       </div>
       {!loading && !matches.length && (
         <p role="status">
@@ -575,6 +602,7 @@ export function ShopLocationFields({
       </div>
       {expanded && (
         <MapCanvas
+          t={t}
           label={label}
           unavailable={tileMessage(t)}
           pins={

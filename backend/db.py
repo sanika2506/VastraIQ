@@ -3,8 +3,8 @@ from uuid import uuid4
 
 from sqlalchemy import (
     Column,
-    ForeignKey,
     Float,
+    ForeignKey,
     Integer,
     MetaData,
     String,
@@ -86,6 +86,8 @@ orders = Table(
     Column("design", String, nullable=False),
     Column("profile", String),
     Column("paise", Integer),
+    Column("rating", Integer),
+    Column("review", String(400)),
     UniqueConstraint("shop", "slot"),
 )
 history = Table(

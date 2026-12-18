@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Mic, Square, Volume2 } from "lucide-react";
-import type { T } from "./client";
+import { api, type T } from "./client";
+import type { Shop } from "./studio";
 
 type Recognition = {
   lang: string;
@@ -66,9 +67,9 @@ export function Dictate({
     <div>
       <p>
         {t(
-          "Review before saving. Your browser may process speech online.",
-          "सहेजने से पहले जांचें। ब्राउज़र आवाज़ ऑनलाइन भेज सकता है।",
-          "जतन करण्याआधी तपासा. ब्राउझर आवाज ऑनलाइन पाठवू शकतो.",
+          "Type your details or speak, then check the text. Your browser may process speech online.",
+          "लिखें या बोलें, फिर विवरण जाँचें। ब्राउज़र आवाज़ ऑनलाइन भेज सकता है।",
+          "लिहा किंवा बोला, मग मजकूर तपासा. ब्राउझर आवाज ऑनलाइन पाठवू शकतो.",
         )}
       </p>
       <button className="light" type="button" onClick={start}>
@@ -149,8 +150,6 @@ export function interpret(raw: string) {
   return { index, price };
 }
 
-import { api } from "./client";
-import type { Shop } from "./studio";
 export function Generate({
   t,
   notes,
@@ -166,7 +165,11 @@ export function Generate({
   return (
     <details>
       <summary>
-        {t("AI concept image", "AI डिज़ाइन चित्र", "AI डिझाइन चित्र")}
+        {t(
+          "Gemini concept image · Beta",
+          "Gemini डिज़ाइन चित्र · बीटा",
+          "Gemini डिझाइन चित्र · बीटा",
+        )}
       </summary>
       <p>
         {t(
@@ -184,8 +187,8 @@ export function Generate({
             await api("ai/design", { garment, notes, consent: true });
             refresh();
             S("ok");
-          } catch {
-            S("failed");
+          } catch (error) {
+            S(String(error).includes("429") ? "busy" : "failed");
           }
         }}
       >
@@ -197,6 +200,15 @@ export function Generate({
               "पाठवा, तयार करा व जतन करा",
             )}
       </button>
+      {state === "busy" && (
+        <p role="alert">
+          {t(
+            "Gemini has reached its request limit. Save your sketch or try later.",
+            "Gemini की अनुरोध सीमा पूरी हो गई है। स्केच सहेजें या बाद में कोशिश करें।",
+            "Gemini ची विनंती मर्यादा संपली आहे. रेखाचित्र जतन करा किंवा नंतर प्रयत्न करा.",
+          )}
+        </p>
+      )}
       {state === "failed" && (
         <p role="alert">
           {t(
@@ -240,15 +252,23 @@ export function AppointmentVoice({ t, shops }: { t: T; shops: Shop[] }) {
   }
   return (
     <>
-      <Dictate t={t} value={command} apply={apply} />
       <label>
         {t(
           "Review appointment · e.g. tomorrow at 10",
           "भेट की जांच करें · कल 10 बजे",
           "भेट तपासा · उद्या 10 वाजता",
         )}
-        <input value={command} onChange={(e) => apply(e.target.value)} />
+        <input
+          placeholder={t(
+            "Type a shop, day or time",
+            "दुकान, दिन या समय लिखें",
+            "दुकान, दिवस किंवा वेळ लिहा",
+          )}
+          value={command}
+          onChange={(e) => apply(e.target.value)}
+        />
       </label>
+      <Dictate t={t} value={command} apply={apply} />
     </>
   );
 }

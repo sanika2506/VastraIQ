@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import delete, select
 
 from auth import User, role
-from db import engine, for_table, shops
+from db import engine, for_table, orders, shops
 
 router = APIRouter()
 customer = role("customer")
@@ -33,17 +33,37 @@ class Profile(BaseModel):
     ] = Field(min_length=1)
 
 
+class GarmentPreview(BaseModel):
+    color: str = Field(pattern=r"^#[0-9a-fA-F]{6}$")
+    neckline: Literal["round", "v", "square", "collared"]
+    sleeve: Literal["sleeveless", "short", "three-quarter", "long"]
+    pattern: Literal["solid", "stripes", "dots"]
+
+
 class Design(BaseModel):
     garment: str = Field(min_length=1, max_length=50)
     notes: str = Field(min_length=1, max_length=600)
+    preview: GarmentPreview | None = None
 
 
 @router.get("/shops")
 def browse() -> list[User]:
     with engine.connect() as c:
-        return [
+        listings = [
             dict(r) for r in c.execute(select(shops).order_by(shops.c.paise)).mappings()
         ]
+        public: dict[str, list[User]] = {}
+        for row in c.execute(
+            select(orders.c.shop, orders.c.rating, orders.c.review)
+            .where(orders.c.rating.is_not(None), orders.c.state == "COMPLETED")
+            .order_by(orders.c.slot.desc())
+        ):
+            public.setdefault(row.shop, []).append(
+                dict(rating=row.rating, review=row.review)
+            )
+        for listing in listings:
+            listing["reviews"] = public.get(listing["id"], [])
+        return listings
 
 
 @router.get("/shops/{slug}")
@@ -64,7 +84,9 @@ def save(kind: str, data: BaseModel, user: User) -> str:
                 .returning(for_table[kind].c.id)
                 .values(
                     owner=user["id"],
-                    payload=cipher.encrypt(data.model_dump_json().encode()).decode(),
+                    payload=cipher.encrypt(
+                        data.model_dump_json(exclude_none=True).encode()
+                    ).decode(),
                 )
             ).scalar_one()
         )

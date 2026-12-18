@@ -28,6 +28,7 @@ export default function Cutting({ t }: { t: T }) {
   }, []);
   const width = t("Width", "चौड़ाई", "रुंदी"),
     length = t("Length", "लंबाई", "लांबी");
+  const mm = t("mm", "मिमी", "मिमी");
   return (
     <>
       <form
@@ -58,7 +59,9 @@ export default function Cutting({ t }: { t: T }) {
           }
         }}
       >
-        <h2>{t("Fabric", "कपड़ा", "कापड")} · mm</h2>
+        <h2>
+          {t("Fabric", "कपड़ा", "कापड")} · {mm}
+        </h2>
         <div className="grid">
           {[
             width,
@@ -81,7 +84,9 @@ export default function Cutting({ t }: { t: T }) {
         </div>
         {rows.map((i) => (
           <fieldset key={i}>
-            <legend>#{i + 1} · mm</legend>
+            <legend>
+              #{i + 1} · {mm}
+            </legend>
             <div className="grid">
               {[width, length, t("Quantity", "मात्रा", "संख्या")].map((l, k) => (
                 <label key={k}>
@@ -138,6 +143,16 @@ export default function Cutting({ t }: { t: T }) {
           {t("Connection failed", "कनेक्शन विफल", "जोडणी अयशस्वी")}
         </p>
       )}
+      {result && (
+        <article className="fabric-total" role="status">
+          <h2>
+            {t("Fabric needed", "ज़रूरी कपड़ा", "लागणारे कापड")} ·{" "}
+            {result.best.length / 1000} {t("m", "मीटर", "मीटर")}
+          </h2>
+          {width} {result.fabric.width} {mm} · {result.remaining} {mm}{" "}
+          {t("left", "शेष", "शिल्लक")}
+        </article>
+      )}
       <label>
         {t("Saved layouts", "सहेजे गए प्लान", "जतन केलेले आराखडे")}
         <select
@@ -156,16 +171,22 @@ export default function Cutting({ t }: { t: T }) {
         </select>
       </label>
       {result && (
-        <>
-          <h2>
+        <details key={result.id}>
+          <summary>
+            {t(
+              "Compare cutting diagrams",
+              "कटाई के नक्शे देखें",
+              "कापणीचे आराखडे पाहा",
+            )}
+          </summary>
+          <h3>
             {result.savings}%{" "}
             {t(
               "less length than FFD",
               "कम लंबाई बनाम FFD",
               "कमी लांबी विरुद्ध FFD",
             )}{" "}
-            · {result.remaining} mm {t("left", "शेष", "शिल्लक")} · {result.ms} ms
-          </h2>
+          </h3>
           <p>
             {t(
               "Preview only. Verify scale, grain and fit with a tailor before cutting.",
@@ -177,7 +198,7 @@ export default function Cutting({ t }: { t: T }) {
             {[result.baseline, result.best].map((p, j) => (
               <article key={j}>
                 <h2>
-                  {p.method} · {p.length} mm
+                  {p.method} · {p.length} {mm}
                 </h2>
                 {p.utilization}% {t("used", "उपयोग", "वापर")}
                 <svg
@@ -226,7 +247,7 @@ export default function Cutting({ t }: { t: T }) {
                   ))}
                 </svg>
                 <p>
-                  #{active + 1} · {p.rects[active].w} × {p.rects[active].h} mm
+                  #{active + 1} · {p.rects[active].w} × {p.rects[active].h} {mm}
                 </p>
                 <button
                   onClick={() => {
@@ -245,7 +266,7 @@ export default function Cutting({ t }: { t: T }) {
               </article>
             ))}
           </div>
-        </>
+        </details>
       )}
     </>
   );

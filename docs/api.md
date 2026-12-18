@@ -16,7 +16,6 @@ Use [OpenAPI](http://localhost:8000/docs) for body schemas. Supply the X-Silai h
 | DELETE | /orders/{id}/share | Ordering customer |
 | GET, POST | /entries, /optimizer/layouts | Tailor |
 | POST | /ai/fabric-classify | Signed in, optional worker |
-| POST | /ai/design | Customer, optional Gemini |
 
-Create an order with shop and design UUIDs, optional profile UUID, and a future slot timestamp. Pass state and, when quoting, paise to change status. HTTP 409 indicates a conflict such as an already claimed slot. A 503 from either optional service leaves manual entry available.
+Save a design with garment and notes and optional preview settings. The preview accepts a six-digit hex color and predefined neckline, sleeve and pattern values. Create an order with shop and design UUIDs, optional profile UUID, and a future slot timestamp. The order captures the saved design and preview together. Pass state and, when quoting, paise to change status. HTTP 409 indicates a conflict such as an already claimed slot.
 

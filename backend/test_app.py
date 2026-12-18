@@ -111,7 +111,13 @@ def test_full_order() -> None:
         json=dict(name="Sample", city="Pune", service="Kurti", paise=90000),
     ).json()
     assert a.get(url + "shops/" + shop).json()["city"] == "Pune"
-    design = a.post(url + "designs", json=dict(garment="Kurti", notes="Cotton")).json()
+    preview = dict(color="#34726a", neckline="v", sleeve="long", pattern="dots")
+    saved = a.post(
+        url + "designs", json=dict(garment="Kurti", notes="Cotton", preview=preview)
+    )
+    assert saved.is_success
+    design = saved.json()
+    assert a.get(url + "designs").json()[0]["preview"] == preview
     profile = a.post(
         url + "measurements", json=dict(name="Sample", mm=dict(chest=900))
     ).json()
@@ -122,9 +128,12 @@ def test_full_order() -> None:
         profile=profile,
     )
     key = a.post(url + "orders", json=booking).json()
+    assert b.get(url + "orders").json()[0]["design"]["preview"] == preview
     assert a.post(url + "orders", json=booking).status_code == 409
     assert x.get(url + "orders").json() == []
     path = url + "orders/" + key
+    review = dict(rating=5, review="Neat stitching")
+    assert a.post(path + "/review", json=review).status_code == 409
     assert b.get(url + "orders").json()[0]["profile"]["mm"]["chest"] == 900
     assert a.delete(path + "/share").is_success
     assert b.get(url + "orders").json()[0]["profile"] is None
@@ -136,6 +145,14 @@ def test_full_order() -> None:
         actor = a if step in ("CONFIRMED", "COMPLETED") else b
         assert actor.patch(path, json=dict(state=step, paise=95000)).is_success
     assert len(a.get(url + "orders").json()[0]["history"]) == 10
+    review_url = url + "orders/" + key + "/review"
+    assert b.post(review_url, json=review).status_code == 403
+    assert account("another-buyer").post(review_url, json=review).status_code == 409
+    assert a.post(review_url, json={**review, "rating": 6}).status_code == 422
+    assert a.post(review_url, json=review).is_success
+    assert a.post(review_url, json=review).status_code == 409
+    listings = client().get(url + "shops").json()
+    assert next(s for s in listings if s["id"] == shop)["reviews"] == [review]
     item = dict(shop=shop, kind="inventory", label="Cotton", amount=-100)
     assert b.post(url + "entries", json=item).status_code == 409
     item["amount"] = 100
@@ -154,6 +171,21 @@ def test_worker_offline_and_cuts() -> None:
     assert a.post(url, json=data).json()["remaining"] == 150
     assert len(a.get(url).json()) == 1
     assert b.post("/api/v1/ai/fabric-classify", content=b"x").status_code == 503
+
+
+def test_preview_validation() -> None:
+    a = account("preview-artist")
+    response = a.post(
+        "/api/v1/designs",
+        json=dict(
+            garment="Shirt",
+            notes="Navy",
+            preview=dict(
+                color="blue", neckline="round", sleeve="short", pattern="solid"
+            ),
+        ),
+    )
+    assert response.status_code == 422
 
 
 def test_design_fallback() -> None:

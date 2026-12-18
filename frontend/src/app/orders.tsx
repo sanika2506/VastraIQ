@@ -1,9 +1,11 @@
-import Image from "next/image";
+import { GarmentPreview } from "./garment-preview";
 import { AppointmentVoice } from "./dictate";
 import { useEffect, useState } from "react";
 import { api, type T, type User } from "./client";
 import type { Shop, Design, Profile } from "./studio";
 import { locationPayload, ShopLocationFields } from "./shop-locator";
+import { garmentLabel, measurementLabels } from "./labels";
+import { shopName } from "./shop-profile";
 type Order = {
   id: string;
   name: string;
@@ -14,6 +16,8 @@ type Order = {
   paise: number;
   state: string;
   history: { state: string; stamp: number }[];
+  rating?: number;
+  shop: string;
 };
 type Entry = {
   id: string;
@@ -23,11 +27,11 @@ type Entry = {
   shop: string;
   stamp: number;
 };
-function date(stamp: number) {
+function date(stamp: number, t: T) {
   return (
-    new Date(stamp * 1000).toLocaleString("en-IN", {
+    new Date(stamp * 1000).toLocaleString(t("en-IN", "hi-IN", "mr-IN"), {
       timeZone: "Asia/Kolkata",
-    }) + " IST"
+    }) + t(" IST", " भारतीय समय", " भारतीय वेळ")
   );
 }
 export default function Orders({
@@ -51,6 +55,7 @@ export default function Orders({
     [rev, R] = useState(0),
     [pending, B] = useState(false);
   const customer = user.role === "customer";
+  const mm = t("mm", "मिमी", "मिमी");
   useEffect(() => {
     let active = true;
     Promise.all([api("orders"), customer ? [] : api("entries")])
@@ -75,7 +80,13 @@ export default function Orders({
       R((v) => v + 1);
       refresh();
     } catch (err) {
-      M(String(err).includes("409") ? "conflict" : "error");
+      M(
+        path.endsWith("/review")
+          ? "review"
+          : String(err).includes("409")
+            ? "conflict"
+            : "error",
+      );
     } finally {
       B(false);
     }
@@ -94,8 +105,8 @@ export default function Orders({
   ];
   const names = [
     t("Quote requested", "भाव मांगा", "दर मागितला"),
-    t("Quote", "भाव", "दर"),
-    t("Confirm · pay at shop", "पुष्टि · दुकान पर भुगतान", "पुष्टी · दुकानात पैसे द्या"),
+    t("Quoted", "कीमत बताई गई", "दर कळवला"),
+    t("Confirmed", "पुष्टि हुई", "पुष्टी झाली"),
     t("Fabric received", "कपड़ा मिला", "कापड मिळाले"),
     t("Cutting", "कटाई", "कापणी"),
     t("Stitching", "सिलाई", "शिलाई"),
@@ -118,17 +129,23 @@ export default function Orders({
         <p role="status">
           {msg === "ok"
             ? t("Saved", "सहेजा गया", "जतन केले")
-            : msg === "conflict"
+            : msg === "review"
               ? t(
-                  "Slot taken, insufficient stock or outdated order",
-                  "समय उपलब्ध नहीं, स्टॉक कम या ऑर्डर बदल गया",
-                  "वेळ उपलब्ध नाही, साठा कमी किंवा ऑर्डर बदलली",
+                  "Review could not be posted. Refresh to check if you already reviewed this order.",
+                  "समीक्षा प्रकाशित नहीं हुई। पेज फिर लोड करके जाँचें कि समीक्षा पहले से दर्ज है या नहीं।",
+                  "अभिप्राय प्रकाशित झाला नाही. पान पुन्हा लोड करून अभिप्राय आधीच नोंदवला आहे का ते पाहा.",
                 )
-              : t(
-                  "Check your details and future date",
-                  "विवरण और भविष्य की तारीख जांचें",
-                  "तपशील व पुढील तारीख तपासा",
-                )}
+              : msg === "conflict"
+                ? t(
+                    "Slot taken, insufficient stock or outdated order",
+                    "समय उपलब्ध नहीं, स्टॉक कम या ऑर्डर बदल गया",
+                    "वेळ उपलब्ध नाही, साठा कमी किंवा ऑर्डर बदलली",
+                  )
+                : t(
+                    "Check your details and future date",
+                    "विवरण और भविष्य की तारीख जांचें",
+                    "तपशील व पुढील तारीख तपासा",
+                  )}
         </p>
       )}
       {customer ? (
@@ -161,7 +178,8 @@ export default function Orders({
               <select id="bookingShop" name="shop">
                 {shops.map((s) => (
                   <option key={s.id} value={s.id}>
-                    {s.name} · {s.city} · {s.service} ₹{s.paise / 100}
+                    {shopName(s, t)} · {garmentLabel(s.city, t)} ·{" "}
+                    {garmentLabel(s.service, t)} ₹{s.paise / 100}
                   </option>
                 ))}
               </select>
@@ -171,7 +189,7 @@ export default function Orders({
               <select name="design">
                 {designs.map((d) => (
                   <option key={d.id} value={d.id}>
-                    {d.garment} · {d.notes}
+                    {garmentLabel(d.garment, t)} · {d.notes}
                   </option>
                 ))}
               </select>
@@ -257,7 +275,8 @@ export default function Orders({
               const rows = entries.filter((e) => e.shop === s.id);
               const totals = new Map<string, number>();
               for (const e of rows) {
-                const k = e.kind === "ledger" ? ledger + " ₹" : e.label + " mm";
+                const k =
+                  e.kind === "ledger" ? ledger + " ₹" : e.label + " " + mm;
                 totals.set(k, (totals.get(k) || 0) + e.amount);
               }
               return (
@@ -266,11 +285,23 @@ export default function Orders({
                     {s.name} · {inventory} / {ledger}
                   </h2>
                   <details>
-                    <summary>{t("Edit shop location and contact", "दुकान का स्थान और संपर्क बदलें", "दुकानाचे स्थान आणि संपर्क बदला")}</summary>
-                    <form onSubmit={(event) => {
-                      event.preventDefault();
-                      void send(`shops/${s.id}/location`, locationPayload(new FormData(event.currentTarget)), "PATCH");
-                    }}>
+                    <summary>
+                      {t(
+                        "Edit shop location and contact",
+                        "दुकान का स्थान और संपर्क बदलें",
+                        "दुकानाचे स्थान आणि संपर्क बदला",
+                      )}
+                    </summary>
+                    <form
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        void send(
+                          `shops/${s.id}/location`,
+                          locationPayload(new FormData(event.currentTarget)),
+                          "PATCH",
+                        );
+                      }}
+                    >
                       <ShopLocationFields t={t} initial={s} />
                       <button disabled={pending}>{save}</button>
                     </form>
@@ -296,7 +327,9 @@ export default function Orders({
                     }}
                   >
                     <select name="kind" aria-label={inventory}>
-                      <option value="inventory">{inventory} (mm)</option>
+                      <option value="inventory">
+                        {inventory} ({mm})
+                      </option>
                       <option value="ledger">{ledger} (₹)</option>
                     </select>
                     <label>
@@ -304,17 +337,17 @@ export default function Orders({
                       <input required name="label" />
                     </label>
                     <label>
-                      ± mm / ₹
+                      ± {mm} / ₹
                       <input name="amount" type="number" required step="1" />
                     </label>
                     <button disabled={pending}>{save}</button>
                   </form>
                   {rows.map((e) => (
                     <div key={e.id}>
-                      {date(e.stamp)} · {e.label} ·{" "}
+                      {date(e.stamp, t)} · {e.label} ·{" "}
                       {e.kind === "ledger"
                         ? "₹" + e.amount / 100
-                        : e.amount + " mm"}
+                        : e.amount + " " + mm}
                     </div>
                   ))}
                 </article>
@@ -325,31 +358,38 @@ export default function Orders({
       {orders.map((o) => {
         const i = states.indexOf(o.state),
           next = states[i + 1];
+        const listing = shops.find((s) => s.id === o.shop);
+        const displayName = listing ? shopName(listing, t) : o.name;
+        const message = `SilaiAI · ${displayName} · ${t("Order", "ऑर्डर", "ऑर्डर")} #${o.id.slice(0, 8)} · ${names[i]} · ${date(o.slot, t)}`;
+        const phone = customer ? listing?.phone?.replace(/\D/g, "") : "";
+        const recipient = phone?.length === 10 ? "91" + phone : phone || "";
         return (
           <article key={o.id}>
-            <small>{date(o.slot)}</small>
+            <small>{date(o.slot, t)}</small>
             <h2>
-              {o.name} · {names[i]}
+              {displayName} · {names[i]}
             </h2>
             <p>
-              #{o.id.slice(0, 8)} · {o.design.garment} · {o.design.notes}{" "}
-              {o.paise ? "₹" + o.paise / 100 : ""}
+              #{o.id.slice(0, 8)} · {garmentLabel(o.design.garment, t)} ·{" "}
+              {o.design.notes} {o.paise ? "₹" + o.paise / 100 : ""}
             </p>
-            {o.design.image && (
-              <Image
-                width={300}
-                height={300}
-                style={{ maxWidth: "100%", objectFit: "contain" }}
-                src={o.design.image}
-                unoptimized
-                alt="AI preview"
-              />
-            )}
+            <GarmentPreview
+              garment={o.design.garment}
+              preview={o.design.preview}
+              image={o.design.image}
+              t={t}
+            />
             {o.profile && (
               <p>
                 {o.profile.name} ·{" "}
                 {Object.entries(o.profile.mm)
-                  .map(([k, v]) => k + " " + v + " mm")
+                  .map(
+                    ([k, v]) =>
+                      measurementLabels(t)[k] +
+                      " " +
+                      v +
+                      t(" mm", " मिमी", " मिमी"),
+                  )
                   .join(", ")}{" "}
                 {customer && (
                   <button
@@ -366,10 +406,77 @@ export default function Orders({
               <summary>{t("History", "इतिहास", "इतिहास")}</summary>
               {o.history.map((h) => (
                 <div key={h.state}>
-                  {names[states.indexOf(h.state)]} · {date(h.stamp)}
+                  {names[states.indexOf(h.state)]} · {date(h.stamp, t)}
                 </div>
               ))}
             </details>
+            <a
+              className="order-share"
+              target="_blank"
+              rel="noopener noreferrer"
+              href={`https://wa.me/${recipient}?text=${encodeURIComponent(message)}`}
+            >
+              {t(
+                "Share order update on WhatsApp",
+                "WhatsApp पर ऑर्डर की स्थिति साझा करें",
+                "WhatsApp वर ऑर्डरची स्थिती शेअर करा",
+              )}
+            </a>
+            {customer &&
+              o.state === "COMPLETED" &&
+              (o.rating ? (
+                <p>
+                  {t("Your rating", "आपकी रेटिंग", "तुमचे गुण")} · {o.rating}/5
+                </p>
+              ) : (
+                <form
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    const data = new FormData(event.currentTarget);
+                    void send(`orders/${o.id}/review`, {
+                      rating: Number(data.get("rating")),
+                      review: data.get("review"),
+                    });
+                  }}
+                >
+                  <label>
+                    {t("Rate this tailor", "दर्जी को अंक दें", "शिंप्याला गुण द्या")}
+                    <select required name="rating" defaultValue="">
+                      <option value="" disabled>
+                        —
+                      </option>
+                      {[5, 4, 3, 2, 1].map((r) => (
+                        <option key={r} value={r}>
+                          {r}/5
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    {t(
+                      "Public review · omit personal details",
+                      "सार्वजनिक समीक्षा · निजी जानकारी न दें",
+                      "सार्वजनिक अभिप्राय · वैयक्तिक माहिती देऊ नका",
+                    )}
+                    <input
+                      name="review"
+                      maxLength={400}
+                      placeholder={t(
+                        "How was the fit?",
+                        "फ़िटिंग कैसी थी?",
+                        "फिटिंग कसे होते?",
+                      )}
+                    />
+                  </label>
+                  <button disabled={pending}>
+                    {t(
+                      "Post review",
+                      "समीक्षा प्रकाशित करें",
+                      "अभिप्राय प्रकाशित करा",
+                    )}
+                  </button>
+                </form>
+              ))}
             {next && customer === [1, 8].includes(i) && (
               <form
                 onSubmit={(e) => {
@@ -397,7 +504,16 @@ export default function Orders({
                     <input name="price" required min={1} type="number" />
                   </label>
                 )}
-                <button disabled={pending}>→ {names[i + 1]}</button>
+                <button disabled={pending}>
+                  →{" "}
+                  {i === 1
+                    ? t(
+                        "Confirm · pay at shop",
+                        "पुष्टि करें · दुकान पर भुगतान करें",
+                        "पुष्टी करा · दुकानात पैसे द्या",
+                      )
+                    : names[i + 1]}
+                </button>
               </form>
             )}
           </article>

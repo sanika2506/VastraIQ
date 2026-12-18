@@ -164,6 +164,29 @@ def mine(user: User = Depends(current)) -> list[User]:
         return result
 
 
+class Review(BaseModel):
+    rating: int = Field(ge=1, le=5, strict=True)
+    review: str = Field(max_length=400)
+
+
+@router.post("/orders/{key}/review")
+def review_order(key: str, data: Review, user: User = Depends(customer)) -> None:
+    with engine.begin() as c:
+        saved = c.scalar(
+            update(orders)
+            .where(
+                orders.c.id == key,
+                orders.c.owner == user["id"],
+                orders.c.state == "COMPLETED",
+                orders.c.rating.is_(None),
+            )
+            .values(rating=data.rating, review=data.review.strip())
+            .returning(orders.c.id)
+        )
+        if saved is None:
+            raise HTTPException(409)
+
+
 class Change(BaseModel):
     state: str
     paise: int | None = Field(None, gt=0, le=100000000)

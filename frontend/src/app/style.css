@@ -222,3 +222,135 @@ input[type="checkbox"] {
 svg g {
   cursor: pointer;
 }
+.hero p {
+  font-size: clamp(1.05rem, 1.45vw, 1.35rem);
+  max-width: 42ch;
+}
+.hero button {
+  margin: 0 0.25rem 0.65rem 0;
+}
+.hero em {
+  display: block;
+}
+html:not(:lang(en)) h1 {
+  letter-spacing: 0;
+  line-height: 1.35;
+}
+html:not(:lang(en)) small {
+  letter-spacing: normal;
+}
+.shop-directory.grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(14px, 2vw, 30px);
+}
+.shop-directory article {
+  display: flex;
+  flex-direction: column;
+  padding: 18px;
+}
+.sample-work {
+  margin: -9px -9px 1rem;
+}
+.sample-work div {
+  background-image: url(/tailors.webp);
+  background-size: 300% 200%;
+  aspect-ratio: 1;
+  border-radius: 15px;
+}
+.sample-work figcaption {
+  font-size: 0.875em;
+  font-style: italic;
+  padding: 0.5rem 0.55rem 0;
+  color: #68565b;
+}
+.shop-directory h3 {
+  font:
+    700 1.4rem/1.35 "Playfair Display",
+    "Noto Sans Devanagari",
+    serif;
+}
+.shop-card-actions {
+  margin-top: auto;
+  border-top: 1px solid var(--line);
+  padding-top: 1rem;
+}
+.shop-card-actions a,
+.shop-map-panel a:not(.leaflet-container *) {
+  color: var(--wine);
+}
+.shop-reviews[open] {
+  padding-bottom: 0.8rem;
+}
+.measure-guide {
+  border-block: 1px solid var(--line);
+  margin-bottom: 1.2rem;
+}
+.measure-guide summary {
+  font-weight: 600;
+  font-size: 1.125em;
+}
+.measure-guide article {
+  padding: 1.25rem;
+}
+.measure-guide svg {
+  display: block;
+  margin-inline: auto;
+}
+.measure-guide h3 {
+  margin: 0.75rem 0 0.5rem;
+  color: var(--wine);
+}
+.coming-next {
+  margin-top: 2rem;
+  border-top: 1px solid var(--line);
+  padding-top: 1rem;
+  max-width: none;
+}
+.order-share {
+  display: inline-block;
+  color: #125643;
+  background: #e5f4ec;
+  border-radius: 1.5em;
+  padding: 0.75em 1em;
+  margin-block: 0.5em;
+  text-decoration: none;
+}
+.order-share:hover {
+  text-decoration: underline;
+}
+.fabric-total {
+  background: #f5e8df;
+  border-inline-start: 5px solid var(--wine);
+}
+.fabric-total h2 {
+  margin: 0 0 0.5rem;
+  font-size: clamp(1.45rem, 3vw, 2rem);
+}
+.startup {
+  border-inline-start: 3px solid var(--wine);
+  padding: 1rem;
+  background: #f5e8df;
+}
+@media (max-width: 1000px) {
+  .shop-directory.grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 650px) {
+  .shop-directory.grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hero {
+    padding-block: 1rem;
+  }
+  .hero h1 {
+    font-size: clamp(40px, 10vw, 56px);
+  }
+  .hero button {
+    padding-inline: 15px;
+    font-size: 14px;
+  }
+  .hero .art {
+    max-height: 340px;
+  }
+}

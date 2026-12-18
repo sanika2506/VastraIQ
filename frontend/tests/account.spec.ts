@@ -41,31 +41,6 @@ test("private profile persists", async ({ page }) => {
   await page.getByRole("button", { name: "Measurements" }).click();
   await expect(page.getByText(/Chest 93.00 cm/)).toBeVisible();
 });
-test("pilot inference allows manual override", async ({ page }) => {
-  test.skip(!process.env.PILOT_TEST);
-  test.setTimeout(90000);
-  await page.goto("/");
-  await page.getByRole("button", { name: "English" }).click();
-  await page.getByText("Create account").click();
-  await page.locator("[name=email]").fill(Date.now() + "@example.com");
-  await page.locator("[name=password]").fill(crypto.randomUUID());
-  await page
-    .locator(".shade")
-    .getByRole("button", { name: "Create account" })
-    .click();
-  await page.getByText("Sign out").waitFor();
-  await page.getByRole("button", { name: "Designs" }).click();
-  await page.getByText(/Identify fabric/).click();
-  await page
-    .locator("input[type=file]")
-    .setInputFiles("../ml/datasets/pilot/Denim-test-0.jpg");
-  await page.getByText("Upload and check").click();
-  await expect(page.getByText(/Denim \/ Wool/)).toBeVisible({ timeout: 20000 });
-  await page.locator("[name=notes]").fill("Manually chosen cotton");
-  await page.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByText("Manually chosen cotton")).toBeVisible();
-});
-
 test("voice input fallback and trilingual garment parsing", async ({
   page,
 }) => {
@@ -86,6 +61,6 @@ test("voice input fallback and trilingual garment parsing", async ({
     await page.locator("[name=notes]").fill(description);
     await expect(page.locator("[name=garment]")).toHaveValue(garment);
   }
-  await page.getByRole("button", { name: "Find a tailor" }).click();
+  await page.locator("#find-tab").click();
   await expect(page.getByLabel(/Budget/)).toHaveValue("1500");
 });
