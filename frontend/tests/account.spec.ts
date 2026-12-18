@@ -33,7 +33,7 @@ test("private profile persists", async ({ page }) => {
   await page.getByText("Sign out").waitFor();
   await page.getByRole("button", { name: "Measurements" }).click();
   await page.getByLabel("Private profile name").fill("Demo");
-  await page.getByLabel("Chest").fill("93");
+  await page.getByRole("spinbutton", { name: "Chest" }).fill("93");
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByText(/Chest 93.00 cm/)).toBeVisible();
   await page.reload();
