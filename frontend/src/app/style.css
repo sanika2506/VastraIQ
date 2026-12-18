@@ -65,20 +65,6 @@ button:hover {
   background: white;
   color: var(--wine);
 }
-.hero {
-  display: grid;
-  grid-template-columns: 1.25fr 1fr;
-  gap: 4vw;
-  align-items: center;
-  padding: 6vh 0;
-}
-h1 {
-  font-size: clamp(36px, 5vw, 90px);
-  line-height: 1.19;
-  letter-spacing: -0.04em;
-  color: #342025;
-  margin: 25px 0;
-}
 em,
 small {
   color: var(--wine);
@@ -91,11 +77,6 @@ p {
   max-width: 490px;
   color: #68565b;
   margin-bottom: 32px;
-}
-.art {
-  background: url(/kurti.svg) center/cover;
-  aspect-ratio: 4/5;
-  border-radius: 49% 49% 18px 18px;
 }
 .shade {
   position: fixed;
@@ -151,18 +132,6 @@ h2 {
   }
   strong {
     font-size: 22px;
-  }
-  .hero {
-    grid-template-columns: 1fr;
-  }
-  .hero button {
-    margin-bottom: 8px;
-  }
-  .art {
-    max-height: 480px;
-    width: 100%;
-    background-size: contain;
-    background-repeat: no-repeat;
   }
 }
 #studio {
@@ -221,20 +190,6 @@ input[type="checkbox"] {
 }
 svg g {
   cursor: pointer;
-}
-.hero p {
-  font-size: clamp(1.05rem, 1.45vw, 1.35rem);
-  max-width: 42ch;
-}
-.hero button {
-  margin: 0 0.25rem 0.65rem 0;
-}
-.hero em {
-  display: block;
-}
-html:not(:lang(en)) h1 {
-  letter-spacing: 0;
-  line-height: 1.35;
 }
 html:not(:lang(en)) small {
   letter-spacing: normal;
@@ -339,18 +294,5 @@ html:not(:lang(en)) small {
 @media (max-width: 650px) {
   .shop-directory.grid {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .hero {
-    padding-block: 1rem;
-  }
-  .hero h1 {
-    font-size: clamp(40px, 10vw, 56px);
-  }
-  .hero button {
-    padding-inline: 15px;
-    font-size: 14px;
-  }
-  .hero .art {
-    max-height: 340px;
   }
 }

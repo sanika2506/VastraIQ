@@ -24,7 +24,7 @@ export function shopAddress(shop: Shop, t: T) {
     "Shaniwar Wada": t(landmark, "शनिवार वाड़ा", "शनिवारवाडा"),
     "Gateway of India": "गेटवे ऑफ इंडिया",
     "Bandra Fort": t(landmark, "बांद्रा किला", "वांद्रे किल्ला"),
-    "Aga Khan Palace": "आगा खान पॅलेस",
+    "Aga Khan Palace": t(landmark, "आगा ख़ान पैलेस", "आगा खान पॅलेस"),
     Kothrud: "कोथरूड",
     Fort: "फोर्ट",
   };

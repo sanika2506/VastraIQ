@@ -154,28 +154,42 @@ export default function Studio({
         <button
           className="light"
           aria-pressed={large}
+          aria-label={t("Larger text", "बड़ा टेक्स्ट", "मोठा मजकूर")}
           onClick={() => F(!large)}
         >
-          A+
+          {t("A+", "अ+", "अ+")}
         </button>
       </nav>
       <h2>{labels[tab]}</h2>
       {state === "loading" && (
         <p role="status" className="startup">
-          {t(
-            "Connecting to SilaiAI. The first visit may take a minute.",
-            "SilaiAI से जुड़ रहे हैं। पहली बार एक मिनट लग सकता है।",
-            "SilaiAI शी जोडत आहोत. पहिल्यांदा एक मिनिट लागू शकते.",
-          )}
+          {tab !== 0
+            ? t("Please wait…", "कृपया प्रतीक्षा करें…", "कृपया थांबा…")
+            : t(
+                "Loading tailors. This can take a minute. You can start typing while you wait.",
+                "दर्जियों की सूची खुल रही है। इसमें एक मिनट लग सकता है। आप अभी खोज शुरू कर सकते हैं।",
+                "शिंप्यांची यादी उघडत आहे. एक मिनिट लागू शकते. तोपर्यंत तुम्ही शोध सुरू करू शकता.",
+              )}
         </p>
       )}
       {state === "error" && (
-        <button onClick={() => R((v) => v + 1)}>
-          {t(
-            "Could not load or save. Reload",
-            "त्रुटि। फिर लोड करें",
-            "त्रुटी. पुन्हा लोड करा",
-          )}
+        <button
+          onClick={() => {
+            Z("loading");
+            R((v) => v + 1);
+          }}
+        >
+          {tab === 0
+            ? t(
+                "Couldn’t load tailors. Try again",
+                "दर्जियों की सूची नहीं खुली। फिर कोशिश करें",
+                "शिंप्यांची यादी उघडली नाही. पुन्हा प्रयत्न करा",
+              )
+            : t(
+                "Could not load or save. Reload",
+                "त्रुटि। फिर लोड करें",
+                "त्रुटी. पुन्हा लोड करा",
+              )}
         </button>
       )}
       <div hidden={tab !== 0}>
@@ -202,6 +216,7 @@ export default function Studio({
             <input
               type="number"
               min="0"
+              placeholder={t("Any price", "कोई भी कीमत", "कोणतीही किंमत")}
               value={limit}
               onChange={(e) => L(e.target.value)}
             />

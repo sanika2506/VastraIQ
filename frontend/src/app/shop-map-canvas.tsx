@@ -51,6 +51,7 @@ export default function MapCanvas({
   const hasFitted = useRef(false);
   const callbacks = useRef({ onSelect, onPick });
   const [tileError, setTileError] = useState(false);
+  const attribution = t("contributors", "योगदानकर्ता", "योगदानकर्ते");
   useEffect(() => {
     callbacks.current = { onSelect, onPick };
   }, [onSelect, onPick]);
@@ -65,8 +66,6 @@ export default function MapCanvas({
     instance.setView([21, 78.5], 5);
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 19,
-      attribution:
-        '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
     })
       .on("tileerror", () => setTileError(true))
       .on("tileload", () => setTileError(false))
@@ -89,6 +88,17 @@ export default function MapCanvas({
       hasFitted.current = false;
     };
   }, []);
+
+  useEffect(() => {
+    const control = map.current?.attributionControl;
+    const credit =
+      '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> ' +
+      attribution;
+    control?.addAttribution(credit);
+    return () => {
+      control?.removeAttribution(credit);
+    };
+  }, [attribution]);
 
   const zoomInTitle = t("Zoom in", "बड़ा करें", "मोठे करा");
   const zoomOutTitle = t("Zoom out", "छोटा करें", "लहान करा");

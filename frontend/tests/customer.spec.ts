@@ -2,6 +2,59 @@ import { test, expect } from "@playwright/test";
 
 test.use({ reducedMotion: "reduce" });
 
+test("shop discovery, guide and form errors follow language changes", async ({
+  page,
+}) => {
+  await page.route("**/api/v1/shops", (r) =>
+    r.fulfill({
+      json: [
+        {
+          name: "Aabha Studio (Demo)",
+          id: "sample",
+          demo: 1,
+          city: "Pune",
+          service: "Kurti",
+          paise: 85000,
+        },
+      ],
+    }),
+  );
+  await page.goto("/");
+  await page.locator(".hero button").first().click();
+  await expect(page.locator("#shop-search")).toBeFocused();
+  await expect(page.locator(".sample-work")).toContainText("teal kurti");
+  await expect(page.locator(".shop-reviews")).toContainText("Sample review");
+  for (const [lang, placeholder, guide, required] of [
+    ["1", "यहाँ लिखें", "माप कैसे लें", "यह जानकारी भरें।"],
+    ["2", "इथे लिहा", "माप कसे घ्यावे", "ही माहिती भरा."],
+  ]) {
+    await page.locator("header select").selectOption(lang);
+    await page.locator("#find-tab").click();
+    await page.locator("#shop-search").fill("पुणे");
+    await expect(page.locator(".shop-directory article")).toHaveCount(1);
+    await page.locator("nav button").nth(2).click();
+    await expect(page.locator(".measure-guide summary")).toHaveText(guide);
+    await page.locator(".measure-guide summary").click();
+    await expect(page.locator(".measure-guide svg:visible")).toHaveCount(9);
+    await page.locator(".measure-guide summary").click();
+    await page.locator("nav button").nth(1).click();
+    await expect(page.locator("[name=notes]")).toHaveAttribute(
+      "placeholder",
+      new RegExp(placeholder),
+    );
+    await page.locator("header button").click();
+    await page
+      .locator(".shade form")
+      .evaluate((form: HTMLFormElement) => form.reportValidity());
+    expect(
+      await page
+        .locator("[name=email]")
+        .evaluate((el: HTMLInputElement) => el.validationMessage),
+    ).toBe(required);
+    await page.locator(".shade .close").click();
+  }
+});
+
 test("a rate-limited image keeps the editable brief and order updates exclude private data", async ({
   page,
 }) => {
@@ -29,7 +82,6 @@ test("a rate-limited image keeps the editable brief and order updates exclude pr
     return r.fulfill({ json: [] });
   });
   await page.goto("/");
-  await page.getByRole("button",{name:"English"}).click();
   await page.getByText("Sign out").waitFor();
   await page.getByRole("button", { name: "Designs" }).click();
   const field = page.locator("[name=notes]");
@@ -77,7 +129,6 @@ test("fabric needed leads the cutting result and the diagrams start collapsed", 
     return r.fulfill({ json: [] });
   });
   await page.goto("/");
-  await page.getByRole("button",{name:"English"}).click();
   await page.getByRole("button", { name: "Cutting" }).click();
   await page.getByText("Optimize and save").click();
   await expect(page.locator(".fabric-total h2")).toHaveText(

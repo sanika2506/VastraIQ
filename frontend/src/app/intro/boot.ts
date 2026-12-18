@@ -1,8 +1,11 @@
-// Set before first paint. The timeout also works if the application bundle never arrives.
-export const boot = `try {
- if (!location.hash && !matchMedia('(prefers-reduced-motion: reduce)').matches && !sessionStorage.getItem('silai.intro')) {
-  sessionStorage.setItem('silai.intro','1');
-  document.documentElement.dataset.film='play';
-  setTimeout(function(){delete document.documentElement.dataset.film},24000)
- }
-} catch {}`;
+// When storage is unavailable, prefer the finished portrait over replaying the intro.
+export function firstVisit() {
+  try {
+    const key = "silai.intro";
+    if (localStorage.getItem(key)) return false;
+    localStorage.setItem(key, "1");
+    return true;
+  } catch {
+    return false;
+  }
+}

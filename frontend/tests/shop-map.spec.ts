@@ -37,7 +37,6 @@ test("shop search, map pins, nearby distance and directions work together", asyn
     }),
   );
   await page.goto("/");
-  await page.getByRole("button", { name: "English" }).click();
   await expect(page.getByText("Map pin unavailable")).toBeVisible();
   await page.getByRole("button", { name: "Map view" }).click();
   const map = page.getByRole("region", { name: "Tailor shop map" });

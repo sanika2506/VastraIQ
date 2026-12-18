@@ -3,7 +3,7 @@ test("preference survives reload and switching retains input", async ({
   page,
 }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "English" }).click();
+  await page.locator("header button").click();
   await page.getByText("Create account").click();
   const email = page.locator("input[type=email]");
   await email.fill("sample@example.com");
@@ -22,7 +22,7 @@ test("preference survives reload and switching retains input", async ({
 test("private profile persists", async ({ page }) => {
   test.skip(!process.env.LIVE_TEST);
   await page.goto("/");
-  await page.getByRole("button", { name: "English" }).click();
+  await page.locator("header button").click();
   await page.getByText("Create account").click();
   await page.locator("[name=email]").fill(Date.now() + "@example.com");
   await page.locator("[name=password]").fill(crypto.randomUUID());
@@ -49,7 +49,6 @@ test("voice input fallback and trilingual garment parsing", async ({
       Object.defineProperty(window, key, { value: undefined });
   });
   await page.goto("/");
-  await page.getByRole("button", { name: "English" }).click();
   await page.getByRole("button", { name: "Designs" }).click();
   await page.getByRole("button", { name: "Speak now" }).click();
   await expect(page.getByText(/Speech unavailable/)).toBeVisible();
