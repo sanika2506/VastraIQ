@@ -4,6 +4,7 @@ from uuid import uuid4
 from sqlalchemy import (
     Column,
     ForeignKey,
+    Float,
     Integer,
     MetaData,
     String,
@@ -55,6 +56,11 @@ shops = Table(
     Column("service", String, nullable=False),
     Column("paise", Integer, nullable=False),
     Column("demo", Integer, default=0, nullable=False),
+    Column("address", String(200)),
+    Column("latitude", Float),
+    Column("longitude", Float),
+    Column("hours", String(120)),
+    Column("phone", String(25)),
 )
 for_table = {}
 for name in ["measurements", "designs"]:

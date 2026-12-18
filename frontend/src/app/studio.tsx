@@ -5,7 +5,9 @@ import Image from "next/image";
 import Fabric from "./fabric";
 import Cutting from "./cutting";
 import Orders from "./orders";
-export type Shop = {
+import ShopLocator from "./shop-locator";
+import type { ShopLocation } from "./shop-map-data";
+export type Shop = ShopLocation & {
   id: string;
   name: string;
   owner: string;
@@ -114,9 +116,9 @@ export default function Studio({
   };
   const found = shops.filter(
     (s) =>
-      (s.name + " " + s.city + " " + s.service)
+      [s.name, s.city, s.service, s.address].join(" ")
         .toLowerCase()
-        .includes(query.toLowerCase()) &&
+        .includes(query.trim().toLowerCase()) &&
       (!limit || s.paise <= +limit * 100),
   );
   const save = t("Save", "सहेजें", "जतन करा"),
@@ -161,9 +163,9 @@ export default function Studio({
         <div className="grid">
           <label>
             {t(
-              "Shop, city or garment",
-              "दुकान, शहर या कपड़ा",
-              "दुकान, शहर किंवा कपडा",
+              "Shop, address, city or garment",
+              "दुकान, पता, शहर या परिधान",
+              "दुकान, पत्ता, शहर किंवा पोशाख",
             )}
             <input value={query} onChange={(e) => Q(e.target.value)} />
           </label>
@@ -177,27 +179,7 @@ export default function Studio({
             />
           </label>
         </div>
-        <div className="grid">
-          {found.map((s) => (
-            <article key={s.id} id={s.id}>
-              <small>
-                {s.demo ? "DEMO · " : ""}
-                {s.city}
-              </small>
-              <h2>{s.name}</h2>
-              {s.service} · ₹{s.paise / 100}
-              <details>
-                <summary>{t("View profile", "प्रोफ़ाइल", "प्रोफाइल")}</summary>
-                <p>
-                  {t("Starting price", "शुरुआती कीमत", "सुरुवातीची किंमत")} ₹
-                  {s.paise / 100} · {s.city}
-                </p>
-                <a href={"#" + s.id}>{s.name}</a>
-              </details>
-            </article>
-          ))}
-        </div>
-        {!state && !found.length && empty}
+        {tab === 0 && <ShopLocator shops={found} t={t} loading={!!state} />}
       </div>
       <div hidden={tab !== 1}>
         {customer && <Fabric t={t} />}

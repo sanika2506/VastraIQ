@@ -3,6 +3,7 @@ import { AppointmentVoice } from "./dictate";
 import { useEffect, useState } from "react";
 import { api, type T, type User } from "./client";
 import type { Shop, Design, Profile } from "./studio";
+import { locationPayload, ShopLocationFields } from "./shop-locator";
 type Order = {
   id: string;
   name: string;
@@ -217,8 +218,14 @@ export default function Orders({
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              const data = Object.fromEntries(new FormData(e.currentTarget));
-              void send("shops", { ...data, paise: +data.paise * 100 });
+              const form = new FormData(e.currentTarget);
+              void send("shops", {
+                name: form.get("name"),
+                city: form.get("city"),
+                service: form.get("service"),
+                paise: Math.round(Number(form.get("paise")) * 100),
+                ...locationPayload(form),
+              });
             }}
           >
             <h2>{t("New storefront", "नई दुकान", "नवीन दुकान")}</h2>
@@ -239,6 +246,7 @@ export default function Orders({
                 />
               </label>
             ))}
+            <ShopLocationFields t={t} />
             <button disabled={pending}>
               {t("Publish", "प्रकाशित करें", "प्रकाशित करा")}
             </button>
@@ -257,6 +265,16 @@ export default function Orders({
                   <h2>
                     {s.name} · {inventory} / {ledger}
                   </h2>
+                  <details>
+                    <summary>{t("Edit shop location and contact", "दुकान का स्थान और संपर्क बदलें", "दुकानाचे स्थान आणि संपर्क बदला")}</summary>
+                    <form onSubmit={(event) => {
+                      event.preventDefault();
+                      void send(`shops/${s.id}/location`, locationPayload(new FormData(event.currentTarget)), "PATCH");
+                    }}>
+                      <ShopLocationFields t={t} initial={s} />
+                      <button disabled={pending}>{save}</button>
+                    </form>
+                  </details>
                   {Array.from(totals).map(([k, v]) => (
                     <p key={k}>
                       {k} {k === ledger + " ₹" ? v / 100 : v}

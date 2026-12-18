@@ -51,6 +51,35 @@ def account(name: str, role: str = "customer") -> TestClient:
     return c
 
 
+def test_public_shop_location() -> None:
+    owner = account("map-owner", "tailor")
+    other = account("map-other", "tailor")
+    visitor = client()
+    location = dict(
+        latitude=18.52, longitude=73.85, address="15 Market Road",
+        hours="Mon–Sat 10–18", phone="+91 98765 43210",
+    )
+    listing = dict(name="Map Studio", city="Pune", service="Kurti", paise=85000)
+    assert owner.post(
+        "/api/v1/shops", json={**listing, "latitude": 18.52}
+    ).status_code == 422
+    created = owner.post("/api/v1/shops", json={**listing, **location})
+    assert created.is_success
+    shop_url = "/api/v1/shops/" + created.json()
+    public = visitor.get(shop_url).json()
+    assert {key: public[key] for key in location} == location
+    edit_url = shop_url + "/location"
+    assert visitor.patch(edit_url, json={}).status_code == 401
+    assert other.patch(edit_url, json={}).status_code == 404
+    assert owner.patch(
+        edit_url, json={"latitude": 91, "longitude": 73.85}
+    ).status_code == 422
+    assert owner.patch(
+        edit_url, json={**location, "latitude": None, "longitude": None}
+    ).is_success
+    assert visitor.get(shop_url).json()["latitude"] is None
+
+
 def test_private() -> None:
     a, b = account("alice"), account("bob")
     for kind, data in [

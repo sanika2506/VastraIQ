@@ -21,11 +21,21 @@ Run `docker compose run --rm api pytest -q` and `docker compose run --rm api myp
 
 Local development only. Before public use configure HTTPS and secure cookies, managed authentication, abuse controls, backups and privacy review.
 
-Use Find a tailor to filter by city, garment and budget. Sign in as a customer to save designs and private measurements.
+## Find tailor shops on the map
+
+Open **Find a tailor → Map view** to browse shop pins. Search by shop, address, city or garment and set a budget. Select a pin to view its listing, or pan and zoom and choose **Search this area**. **Near me** requests browser location permission and sorts results by straight-line distance. VastraIQ does not save your location. Recentring the map requests tiles for that area from OpenStreetMap. Search, filters and the map work without location permission.
+
+Choose driving, walking, public transit or cycling in **Directions mode**, then open **Directions** for turn-by-turn routing in Google Maps. Cards can show the shop's public address, telephone and hours. The map uses Leaflet and OpenStreetMap tiles and requires an internet connection. It needs no API key. [OpenStreetMap tile usage policy](https://operations.osmfoundation.org/policies/tiles/)
+
+Tailors can add an address, phone, hours and an exact pin under **Business → New storefront**. Click **Set pin on map**, then click the storefront or use the map centre. You can also enter latitude and longitude directly. To add, edit or remove a pin for an existing shop, open **Edit shop location and contact** and save. These details are public. Use the customer-facing shop location. Listings without coordinates stay searchable in the directory and do not get a marker.
+
+Existing databases receive the optional shop fields through Alembic when the API starts. Demo seed data includes example pins for new demo shops on an isolated database.
+
+Sign in as a customer to save designs and private measurements.
 
 ## Two-account walkthrough
 
-1. Register as a tailor. Under Business publish a shop, city, service and starting price.
+1. Register as a tailor. Under Business publish a shop, city, service and starting price. Add a storefront pin to make the shop visible on the map.
 2. In another browser profile register as a customer. Save a design and optional measurements. Under Orders select the shop, a design, optional profile and a future hourly appointment (10–17 IST).
 3. Refresh Business as the tailor, enter a quote, then refresh Orders as the customer to confirm payment at the shop. Advance production from Business. Confirm completion from Orders.
 4. Record signed amounts in the shop ledger or stock movements in millimetres. Correct errors with opposite entries.

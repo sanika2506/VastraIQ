@@ -24,10 +24,10 @@ with engine.begin() as c:
 with engine.begin() as conn:
     uid = conn.scalar(select(users.c.id).where(users.c.email == "tailor@example.com"))
     if not conn.scalar(select(shops.c.id).where(shops.c.owner == uid)):
-        for name, city, service, paise in [
-            ("Aabha Studio", "Pune", "Kurti", 85000),
-            ("Neel Atelier", "Mumbai", "Blouse", 95000),
-            ("Sutra", "Pune", "Shirt", 70000),
+        for name, city, service, paise, latitude, longitude in [
+            ("Aabha Studio", "Pune", "Kurti", 85000, 18.5204, 73.8567),
+            ("Neel Atelier", "Mumbai", "Blouse", 95000, 19.076, 72.8777),
+            ("Sutra", "Pune", "Shirt", 70000, 18.5314, 73.8446),
         ]:
             conn.execute(
                 shops.insert().values(
@@ -37,5 +37,7 @@ with engine.begin() as conn:
                     service=service,
                     paise=paise,
                     demo=1,
+                    latitude=latitude,
+                    longitude=longitude,
                 )
             )

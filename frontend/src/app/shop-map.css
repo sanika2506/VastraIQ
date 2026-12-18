@@ -1,0 +1,102 @@
+.shop-locator,
+.shop-map-panel {
+  display: grid;
+  gap: 1rem;
+}
+
+.shop-locator-actions,
+.shop-card-actions,
+.shop-map-selection,
+.shop-map-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem 1rem;
+}
+
+.shop-map-shell {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: #eee9df;
+  border: 1px solid #aa967c;
+  border-radius: 0.9rem;
+}
+
+.shop-map-canvas {
+  width: 100%;
+  height: clamp(18rem, 52vh, 31rem);
+  background: #eee9df;
+  color: #2a2323;
+}
+
+.shop-map-canvas .leaflet-control-attribution {
+  font-size: 11px;
+}
+
+.shop-map-canvas .leaflet-control-attribution a {
+  color: #174466;
+}
+
+.shop-map-controls {
+  justify-content: center;
+  padding: 0.65rem;
+}
+
+.shop-map-message {
+  padding: 0.6rem 1rem;
+  margin: 0;
+  color: #322422;
+}
+
+.shop-pin::before {
+  content: "";
+  position: absolute;
+  inset: 1px 3px 4px;
+  border: 2px solid #fff8e4;
+  border-radius: 58% 58% 58% 0;
+  background: #781d45;
+  box-shadow: 0 1px 4px #0008;
+  transform: rotate(-45deg);
+}
+
+.shop-pin-selected::before {
+  background: #135d57;
+  outline: 2px solid #135d57;
+}
+
+.shop-map-selection {
+  padding: 0.75rem 1rem;
+  border-inline-start: 3px solid #135d57;
+}
+
+.shop-card-selected {
+  outline: 2px solid #135d57;
+}
+
+.shop-directory article {
+  scroll-margin-top: 5rem;
+}
+
+.shop-directory article h3,
+.shop-directory article p {
+  margin: 0.35rem 0;
+}
+
+.shop-travel-mode {
+  max-width: 16rem;
+}
+
+.shop-location-fields {
+  display: grid;
+  min-width: 0;
+  gap: 0.7rem;
+  margin: 0.85rem 0;
+  padding: 0.85rem;
+  border: 1px solid #aa967c;
+  border-radius: 0.75rem;
+}
+
+.shop-location-fields p {
+  margin: 0;
+}

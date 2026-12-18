@@ -3,7 +3,7 @@ import time
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 
@@ -19,7 +19,21 @@ def now() -> int:
     return int(time.time())
 
 
-class Store(BaseModel):
+class StoreLocation(BaseModel):
+    address: str | None = Field(default=None, max_length=200)
+    latitude: float | None = Field(default=None, ge=-90, le=90, allow_inf_nan=False)
+    longitude: float | None = Field(default=None, ge=-180, le=180, allow_inf_nan=False)
+    hours: str | None = Field(default=None, max_length=120)
+    phone: str | None = Field(default=None, pattern=r"^\+?[0-9][0-9 ()-]{5,23}$")
+
+    @model_validator(mode="after")
+    def complete_pin(self) -> "StoreLocation":
+        if (self.latitude is None) != (self.longitude is None):
+            raise ValueError("Latitude and longitude must be supplied together")
+        return self
+
+
+class Store(StoreLocation):
     name: str = Field(min_length=2, max_length=80)
     city: str = Field(min_length=2, max_length=60)
     service: str = Field(min_length=2, max_length=80)
@@ -36,6 +50,22 @@ def publish(data: Store, user: User = Depends(tailor)) -> str:
                 .returning(shops.c.id)
             )
         )
+
+
+@router.patch("/shops/{shop_id}/location")
+def update_location(
+    shop_id: str, data: StoreLocation, user: User = Depends(tailor)
+) -> str:
+    with engine.begin() as c:
+        changed = c.scalar(
+            update(shops)
+            .where(shops.c.id == shop_id, shops.c.owner == user["id"])
+            .values(**data.model_dump())
+            .returning(shops.c.id)
+        )
+    if changed is None:
+        raise HTTPException(404)
+    return str(changed)
 
 
 class Booking(BaseModel):
