@@ -24,7 +24,7 @@ export function glideTo(el: HTMLElement | null) {
     ["top", "studio"].includes(el.id)
   ) {
     cut(
-      el.querySelector(":scope > h2")?.textContent || "SilaiAI",
+      el.querySelector(":scope > h2")?.textContent || "VastraIQ",
       Math.sign(distance),
       el,
     );
@@ -123,7 +123,7 @@ export function usePanelMotion(index: number) {
     );
     if (!panel) return;
     cut(
-      document.querySelector("#studio > h2")?.textContent || "SilaiAI",
+      document.querySelector("#studio > h2")?.textContent || "VastraIQ",
       direction,
     );
     const enter = panel.animate(

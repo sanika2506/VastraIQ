@@ -10,7 +10,10 @@ import "./atelier.css";
 import "./design-desk.css";
 import "./glass.css";
 import "./intro/runway.css";
-export const metadata = { title: "SilaiAI • VastraIQ" };
+export const metadata = {
+  title: "VastraIQ",
+  icons: { icon: { url: "/favicon.png", type: "image/png", sizes: "64x64" } },
+};
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en-IN" suppressHydrationWarning>

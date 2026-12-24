@@ -25,14 +25,15 @@ function waitingPage() {
   return new Response(
     `<!doctype html><html lang="en"><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>SilaiAI</title>
+    <title>VastraIQ</title>
+    <link rel="icon" href="/favicon.png" type="image/png">
     <style>
       body{margin:0;min-height:100svh;display:grid;place-items:center;background:#fffaf5;color:#1e3151;
            text-align:center;font:18px/1.6 system-ui,sans-serif}
       main{max-width:28em;padding:2rem}h1{font:600 3rem Georgia,serif}
       a{color:#80253b}h1{border-bottom:2px dashed #d39725;padding-bottom:.5em}
     </style>
-    <main><h1>SilaiAI</h1>
+    <main><h1>VastraIQ</h1>
     <p role="status">Opening the studio. This can take a minute.</p>
     <a href="/?awake=1">Try again</a></main>
     <script>

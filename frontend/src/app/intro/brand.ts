@@ -7,9 +7,10 @@ export function wordmark(width: number) {
   ctx.font = '600 191px "Playfair Display", Georgia, serif';
   ctx.fillStyle = "#fff";
   ctx.strokeStyle = "#fff";
-  const text = "SilaiAI";
-  const start = (1024 - ctx.measureText(text).width - 195) / 2;
-  ctx.fillText(text, start + 195, 187);
+  const text = "VastraIQ";
+  const textWidth = Math.min(765, ctx.measureText(text).width);
+  const start = (1024 - textWidth - 195) / 2;
+  ctx.fillText(text, start + 195, 187, textWidth);
   ctx.translate(start, 44);
   ctx.scale(7, 7);
   ctx.lineWidth = 1.9;

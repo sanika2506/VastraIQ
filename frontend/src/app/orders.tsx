@@ -313,7 +313,7 @@ export default function Orders({
           next = states[i + 1];
         const listing = shops.find((s) => s.id === o.shop);
         const displayName = listing ? shopName(listing, t) : o.name;
-        const message = `SilaiAI · ${displayName} · ${t("Order", "ऑर्डर", "ऑर्डर")} #${o.id.slice(0, 8)} · ${names[i]} · ${date(o.slot, t)}`;
+        const message = `VastraIQ · ${displayName} · ${t("Order", "ऑर्डर", "ऑर्डर")} #${o.id.slice(0, 8)} · ${names[i]} · ${date(o.slot, t)}`;
         const phone = customer ? listing?.phone?.replace(/\D/g, "") : "";
         const recipient = phone?.length === 10 ? "91" + phone : phone || "";
         return (

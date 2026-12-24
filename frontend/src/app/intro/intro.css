@@ -245,7 +245,7 @@ main {
   position: absolute;
   right: -2%;
   top: 5%;
-  font: 600 min(34cqw, 25cqh)/1 var(--display);
+  font: 600 min(34cqw, 22cqh)/1 var(--display);
   letter-spacing: -0.06em;
   writing-mode: vertical-rl;
   color: #f9d7a1;
@@ -779,7 +779,7 @@ main {
     right: 0;
     text-align: center;
     top: 5%;
-    font-size: 30cqw;
+    font-size: 25cqw;
     writing-mode: horizontal-tb;
   }
 }

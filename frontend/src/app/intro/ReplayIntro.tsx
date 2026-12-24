@@ -211,9 +211,9 @@ function Film({ t, close }: { t: T; close: () => void }) {
     setPaused(!paused);
   }
   const title = t(
-    "SilaiAI tailoring film",
-    "SilaiAI की सिलाई फ़िल्म",
-    "SilaiAI चा शिलाई चित्रपट",
+    "VastraIQ tailoring film",
+    "VastraIQ की सिलाई फ़िल्म",
+    "VastraIQ चा शिलाई चित्रपट",
   );
   return (
     <dialog

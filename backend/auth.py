@@ -13,7 +13,7 @@ from sqlalchemy.exc import IntegrityError
 
 from db import engine, sessions, users
 
-app = FastAPI(title="SilaiAI")
+app = FastAPI(title="VastraIQ")
 hasher = PasswordHasher()
 
 

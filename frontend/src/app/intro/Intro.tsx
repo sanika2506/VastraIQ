@@ -44,7 +44,7 @@ export default function Intro({ t }: { t: T }) {
         "मोरपंखी साडी आणि जंपसूटमधील दोन मॉडेल",
       )}
     >
-      <span aria-hidden="true">SilaiAI</span>
+      <span aria-hidden="true">VastraIQ</span>
       <div className="atelier-portrait" />
       <canvas ref={canvas} hidden width="680" height="680" aria-hidden="true" />
     </div>

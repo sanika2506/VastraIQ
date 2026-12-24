@@ -117,7 +117,7 @@ export default function Home() {
       <header id="top" className={user ? undefined : "landing-header"}>
         <a href="#top" className="wordmark">
           <Scissors size={24} aria-hidden="true" />
-          SilaiAI
+          VastraIQ
         </a>
         <div
           className="site-links"

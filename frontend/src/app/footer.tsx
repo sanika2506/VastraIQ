@@ -134,7 +134,6 @@ export default function Footer({
           </section>
         </div>
         <div className="footer-base">
-          <span>© {new Date().getFullYear()} VastraIQ</span>
           <div role="group" aria-label={t("Language", "भाषा", "भाषा")}>
             {["English", "हिन्दी", "मराठी"].map((name, index) => (
               <button
