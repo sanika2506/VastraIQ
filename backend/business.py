@@ -1,14 +1,16 @@
 import json
 import time
+from datetime import date
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel, Field, model_validator
 from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 
 from auth import User, current, role
-from db import engine, entries, for_table, history, orders, shops
+from db import engine, entries, for_table, history, order_references, orders, shops
+from reference import Reference, protect_reference
 from wardrobe import cipher, customer
 
 router = APIRouter()
@@ -73,14 +75,52 @@ class Booking(BaseModel):
     slot: int
     design: str
     profile: str = ""
+    reference: Reference | None = None
+
+
+IST_OFFSET = 19800
+BOOKING_HOURS = range(10, 18)
+
+
+def bookable(slot: int, current_time: int) -> bool:
+    local = slot + IST_OFFSET
+    return (
+        current_time < slot <= current_time + 31536000
+        and local % 3600 == 0
+        and (local // 3600) % 24 in BOOKING_HOURS
+    )
+
+
+@router.get("/shops/{shop_id}/availability")
+def availability(shop_id: str, day: date, user: User = Depends(customer)) -> list[int]:
+    """Return free IST hours only. The unique shop/slot constraint decides races."""
+    midnight = (day - date(1970, 1, 1)).days * 86400 - IST_OFFSET
+    current_time = now()
+    with engine.connect() as c:
+        if not c.scalar(select(shops.c.id).where(shops.c.id == shop_id)):
+            raise HTTPException(404)
+        taken = set(
+            c.scalars(
+                select(orders.c.slot).where(
+                    orders.c.shop == shop_id,
+                    orders.c.slot >= midnight,
+                    orders.c.slot < midnight + 86400,
+                )
+            )
+        )
+    return [
+        h
+        for h in BOOKING_HOURS
+        if bookable(midnight + h * 3600, current_time)
+        and midnight + h * 3600 not in taken
+    ]
 
 
 @router.post("/orders")
 def request_quote(data: Booking, user: User = Depends(customer)) -> str:
-    if data.slot <= now() or data.slot > now() + 31536000 or data.slot % 3600 != 1800:
+    if not bookable(data.slot, now()):
         raise HTTPException(422)
-    if not 10 <= ((data.slot + 19800) // 3600) % 24 <= 17:
-        raise HTTPException(422)
+    protected = protect_reference(data.reference) if data.reference else None
     try:
         with engine.begin() as c:
             if not c.scalar(select(shops.c.id).where(shops.c.id == data.shop)):
@@ -113,6 +153,10 @@ def request_quote(data: Booking, user: User = Depends(customer)) -> str:
                     .returning(orders.c.id)
                 )
             )
+            if protected:
+                c.execute(
+                    order_references.insert().values(booking=key, payload=protected)
+                )
             c.execute(
                 history.insert().values(
                     booking=key, owner=user["id"], state="QUOTE_REQUESTED", stamp=now()
@@ -143,8 +187,16 @@ def mine(user: User = Depends(current)) -> list[User]:
     with engine.connect() as c:
         result = []
         for row in c.execute(
-            select(orders, shops.c.name)
-            .select_from(scope)
+            select(
+                orders,
+                shops.c.name,
+                order_references.c.booking.is_not(None).label("has_reference"),
+            )
+            .select_from(
+                scope.outerjoin(
+                    order_references, orders.c.id == order_references.c.booking
+                )
+            )
             .where((orders.c.owner == user["id"]) | (shops.c.owner == user["id"]))
             .order_by(orders.c.slot)
         ).mappings():
@@ -162,6 +214,27 @@ def mine(user: User = Depends(current)) -> list[User]:
             ]
             result.append(item)
         return result
+
+
+@router.get("/orders/{key}/reference")
+def view_reference(
+    key: str, response: Response, user: User = Depends(current)
+) -> Reference:
+    with engine.connect() as c:
+        payload = c.scalar(
+            select(order_references.c.payload)
+            .select_from(
+                scope.join(order_references, orders.c.id == order_references.c.booking)
+            )
+            .where(
+                orders.c.id == key,
+                (orders.c.owner == user["id"]) | (shops.c.owner == user["id"]),
+            )
+        )
+    if not payload:
+        raise HTTPException(404)
+    response.headers["Cache-Control"] = "private, no-store"
+    return Reference.model_validate_json(cipher.decrypt(payload))
 
 
 class Review(BaseModel):

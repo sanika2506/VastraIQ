@@ -1,6 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useImperativeHandle, useState, type Ref } from "react";
 import { api, type User, type T } from "./client";
-import { Dictate, Generate, interpret } from "./dictate";
+import { Dictate, Generate } from "./dictate";
+import { garments, interpret, matchShops } from "./matching";
+import Assistant from "./assistant";
+import { glideTo, usePanelMotion } from "./intro/AtelierMotion";
+import { Comparison } from "./comparison";
+import { PhotoEditor, type ReferencePhoto } from "./reference-photo";
 import {
   defaultPreview,
   GarmentPreview,
@@ -9,7 +14,7 @@ import {
 } from "./garment-preview";
 import { garmentLabel, measurementLabels } from "./labels";
 import MeasureGuide from "./measure-guide";
-import { shopAddress, shopName } from "./shop-profile";
+import { shopName } from "./shop-profile";
 import Cutting from "./cutting";
 import Orders from "./orders";
 import ShopLocator from "./shop-locator";
@@ -32,11 +37,18 @@ export type Design = {
   preview?: Preview | null;
   notes: string;
 };
+export type Destination =
+  "search" | "map" | "design" | "measure" | "guide" | "orders" | "cutting";
+export type StudioHandle = {
+  visit: (destination: Destination, city?: string) => void;
+};
 export default function Studio({
+  ref,
   user,
   t,
   signIn,
 }: {
+  ref: Ref<StudioHandle>;
   user: User | null;
   t: T;
   signIn: () => void;
@@ -54,6 +66,84 @@ export default function Studio({
   const [brief, H] = useState(""),
     [garment, G] = useState("Kurti");
   const [preview, setPreview] = useState(defaultPreview);
+  const [photo, setPhoto] = useState<ReferencePhoto | null>(null);
+  const [shopId, chooseShop] = useState("");
+  const [designId, chooseDesign] = useState("");
+  const [compared, compare] = useState<string[]>([]);
+  const [targetOrder, setTargetOrder] = useState("");
+  const selected = shops.find((s) => s.id === shopId);
+  usePanelMotion(tab);
+  function go(index: number, order = "") {
+    setTargetOrder(order);
+    A(index);
+    if (order) {
+      const card = document.getElementById("order-" + order);
+      if (card) {
+        card.focus({ preventScroll: true });
+        glideTo(card);
+      }
+      return;
+    }
+    requestAnimationFrame(() => {
+      const heading = document.querySelector<HTMLElement>("#studio > h2");
+      heading?.focus({ preventScroll: true });
+      glideTo(document.getElementById("studio"));
+    });
+  }
+  function quote(s: Shop) {
+    chooseShop(s.id);
+    if (!brief || brief === garmentLabel(garment, t)) {
+      const match = interpret(s.service).garment;
+      if (match) {
+        G(match);
+        H(garmentLabel(match, t));
+      }
+    }
+    go(1);
+  }
+  const [mapVisible, setMapVisible] = useState(false);
+  useImperativeHandle(
+    ref,
+    () => ({
+      visit(destination, city) {
+        const index = {
+          search: 0,
+          map: 0,
+          design: 1,
+          measure: 2,
+          guide: 2,
+          orders: 3,
+          cutting: 4,
+        }[destination];
+        setTargetOrder("");
+        A(index);
+        if (city || destination === "map") {
+          Q(city ?? "");
+          L("");
+          setMapVisible(destination === "map");
+        }
+        requestAnimationFrame(() => {
+          const studio = document.getElementById("studio");
+          if (destination === "guide") {
+            const guide =
+              studio?.querySelector<HTMLDetailsElement>(".measure-guide");
+            if (guide) guide.open = true;
+          }
+          const focus =
+            destination === "search"
+              ? "#shop-search"
+              : destination === "guide"
+                ? ".measure-guide summary"
+                : ":scope > h2";
+          studio
+            ?.querySelector<HTMLElement>(focus)
+            ?.focus({ preventScroll: true });
+          glideTo(studio);
+        });
+      },
+    }),
+    [],
+  );
   const customer = user?.role === "customer";
   useEffect(() => {
     let active = true;
@@ -79,7 +169,12 @@ export default function Studio({
   async function run(path: string, data?: object) {
     Z("loading");
     try {
-      await api(path, data, data ? "POST" : "DELETE");
+      const id = await api(path, data, data ? "POST" : "DELETE");
+      if (path === "designs") {
+        chooseDesign(id);
+        if (shopId) go(3);
+      }
+      if (path === "designs/" + designId) chooseDesign("");
       R((v) => v + 1);
     } catch {
       Z("error");
@@ -97,16 +192,6 @@ export default function Studio({
         : t("Business", "व्यवसाय", "व्यवसाय"),
     );
   if (user?.role === "tailor") labels.push(t("Cutting", "कटाई", "कापणी"));
-  const garments = [
-    "Kurti",
-    "Blouse",
-    "Shirt",
-    "Kurta",
-    "Dress",
-    "Lehenga",
-    "Trousers",
-    "Salwar suit",
-  ];
   function describe(v: string) {
     H(v.slice(0, 600));
     const { index, price } = interpret(v);
@@ -114,38 +199,47 @@ export default function Studio({
     if (price) L(price);
   }
   const fields = measurementLabels(t);
-  const found = shops.filter(
-    (s) =>
-      [
-        s.name,
-        s.city,
-        s.service,
-        s.address,
-        shopName(s, t),
-        shopAddress(s, t),
-        garmentLabel(s.service, t),
-        garmentLabel(s.city, t),
-      ]
-        .join(" ")
-        .toLowerCase()
-        .includes(query.trim().toLowerCase()) &&
-      (!limit || s.paise <= +limit * 100),
-  );
+  const found = matchShops(shops, query, limit);
   const save = t("Save", "सहेजें", "जतन करा"),
     del = t("Delete", "हटाएं", "हटवा"),
     empty = t("Nothing here yet", "अभी कुछ नहीं है", "अजून काही नाही");
   const unit = inch ? 25.4 : 10;
   return (
     <section id="studio" style={{ fontSize: large ? "125%" : "100%" }}>
+      <Assistant
+        key={user?.email ?? "guest"}
+        t={t}
+        user={user}
+        shops={shops}
+        loading={state}
+        quote={quote}
+        visit={go}
+        search={(q, cap) => {
+          Q(q);
+          L(cap);
+          go(0);
+        }}
+        design={(item, notes) => {
+          if (item && (!brief || brief === garmentLabel(garment, t))) {
+            G(item);
+            H(notes);
+          }
+          go(1);
+        }}
+      />
       <nav>
         {labels.map((l, i) => (
           <button
             key={i}
             id={i === 0 ? "find-tab" : undefined}
             className={tab === i ? "" : "light"}
+            aria-current={tab === i ? "page" : undefined}
             onClick={() => {
+              setTargetOrder("");
               A(i);
-              document.getElementById("studio")?.scrollIntoView();
+              requestAnimationFrame(() =>
+                glideTo(document.getElementById("studio")),
+              );
             }}
           >
             {l}
@@ -160,7 +254,9 @@ export default function Studio({
           {t("A+", "अ+", "अ+")}
         </button>
       </nav>
-      <h2>{labels[tab]}</h2>
+      <h2 className={tab === 1 ? "desk-heading" : undefined} tabIndex={-1}>
+        {labels[tab]}
+      </h2>
       {state === "loading" && (
         <p role="status" className="startup">
           {tab !== 0
@@ -192,7 +288,7 @@ export default function Studio({
               )}
         </button>
       )}
-      <div hidden={tab !== 0}>
+      <div className="studio-view" hidden={tab !== 0}>
         <div className="grid">
           <label>
             {t(
@@ -222,7 +318,30 @@ export default function Studio({
             />
           </label>
         </div>
-        {tab === 0 && <ShopLocator shops={found} t={t} loading={!!state} />}
+        {tab === 0 && compared.length > 0 && (
+          <Comparison
+            t={t}
+            shops={shops.filter((s) => compared.includes(s.id))}
+            remove={(id) => compare((ids) => ids.filter((v) => v !== id))}
+            quote={user?.role === "tailor" ? undefined : quote}
+          />
+        )}
+        {tab === 0 && (
+          <ShopLocator
+            shops={found}
+            quote={user?.role === "tailor" ? undefined : quote}
+            compared={compared}
+            compare={(id) =>
+              compare((ids) =>
+                ids.includes(id) ? ids.filter((v) => v !== id) : [...ids, id],
+              )
+            }
+            t={t}
+            loading={!!state}
+            mapVisible={mapVisible}
+            setMapVisible={setMapVisible}
+          />
+        )}
         {!state && !found.length && shops.length > 0 && (
           <div className="shop-locator-actions">
             <button
@@ -251,34 +370,65 @@ export default function Studio({
           </div>
         )}
       </div>
-      <div hidden={tab !== 1}>
+      <div className="studio-view" hidden={tab !== 1}>
+        {selected && (
+          <div className="quote-banner">
+            <div>
+              <small>{t("Quote for", "भाव के लिए", "दरासाठी")}</small>
+              <strong>
+                {shopName(selected, t)} · {garmentLabel(selected.service, t)}
+              </strong>
+              {t(
+                "Save your design or select one below.",
+                "डिज़ाइन सहेजें या नीचे चुनें।",
+                "डिझाइन जतन करा किंवा खाली निवडा.",
+              )}
+            </div>
+            <button className="light" onClick={() => chooseShop("")}>
+              {t("Clear shop", "दुकान हटाएँ", "दुकान काढा")}
+            </button>
+          </div>
+        )}
         <form
+          className="design-desk"
           onSubmit={(e) => {
             e.preventDefault();
             if (!user) return signIn();
             void run("designs", { garment, notes: brief, preview });
           }}
         >
-          <label>
-            {t("Garment", "परिधान", "पोशाख")}
-            <select
-              name="garment"
-              value={garment}
-              onChange={(e) => G(e.target.value)}
-            >
-              {garments.map((g) => (
-                <option key={g} value={g}>
-                  {garmentLabel(g, t)}
-                </option>
-              ))}
-            </select>
-          </label>
+          <div className="desk-title">
+            <div>
+              <span>{t("Design studio", "डिज़ाइन स्टूडियो", "डिझाइन स्टुडिओ")}</span>
+              <h3>{garmentLabel(garment, t)}</h3>
+            </div>
+            <label>
+              {t("Garment", "परिधान", "पोशाख")}
+              <select
+                name="garment"
+                value={garment}
+                onChange={(e) => G(e.target.value)}
+              >
+                {garments.map((g) => (
+                  <option key={g} value={g}>
+                    {garmentLabel(g, t)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <PreviewFields
+            garment={garment}
+            preview={preview}
+            onChange={setPreview}
+            t={t}
+          />
           {user?.role !== "tailor" && (
-            <PreviewFields
-              garment={garment}
-              preview={preview}
-              onChange={setPreview}
+            <PhotoEditor
               t={t}
+              photo={photo}
+              setPhoto={setPhoto}
+              active={tab === 1}
             />
           )}
           <label>
@@ -310,7 +460,11 @@ export default function Studio({
             />
           )}
           {user?.role !== "tailor" && (
-            <button disabled={!!state}>{save}</button>
+            <button disabled={!!state}>
+              {selected
+                ? t("Save & continue", "सहेजें और आगे बढ़ें", "जतन करा आणि पुढे जा")
+                : save}
+            </button>
           )}
         </form>
         {customer && !designs.length && empty}
@@ -324,13 +478,21 @@ export default function Studio({
             />
             <b>{garmentLabel(d.garment, t)}</b>
             <p>{d.notes}</p>
+            <button
+              onClick={() => {
+                chooseDesign(d.id);
+                go(3);
+              }}
+            >
+              {t("Use this design", "यह डिज़ाइन चुनें", "हे डिझाइन निवडा")}
+            </button>
             <button className="light" onClick={() => run("designs/" + d.id)}>
               {del}
             </button>
           </article>
         ))}
       </div>
-      <div hidden={tab !== 2}>
+      <div className="studio-view" hidden={tab !== 2}>
         <MeasureGuide t={t} />
         {customer ? (
           <>
@@ -421,16 +583,29 @@ export default function Studio({
         )}
       </div>
       {tab === 3 && user && (
-        <Orders
-          user={user}
-          t={t}
-          shops={shops}
-          profiles={profiles}
-          designs={designs}
-          refresh={() => R((v) => v + 1)}
-        />
+        <div className="studio-view">
+          <Orders
+            photo={photo}
+            setPhoto={setPhoto}
+            shopId={shopId}
+            chooseShop={chooseShop}
+            designId={designId}
+            chooseDesign={chooseDesign}
+            targetOrder={targetOrder}
+            user={user}
+            t={t}
+            shops={shops}
+            profiles={profiles}
+            designs={designs}
+            refresh={() => R((v) => v + 1)}
+          />
+        </div>
       )}
-      {tab === 4 && user?.role === "tailor" && <Cutting t={t} />}
+      {tab === 4 && user?.role === "tailor" && (
+        <div className="studio-view">
+          <Cutting t={t} />
+        </div>
+      )}
       <p className="coming-next">
         {t(
           "Coming next: Digital wardrobe and denim/wool identification.",

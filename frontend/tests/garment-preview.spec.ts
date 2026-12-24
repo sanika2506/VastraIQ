@@ -29,6 +29,17 @@ test("a saved garment preview appears in the tailor's order", async ({
     });
     expect(listing.ok()).toBe(true);
     const shopId = await listing.json();
+    const another = await tailor.request.post("/api/v1/shops", {
+      headers: { "X-Silai": "1" },
+      data: {
+        name: shop + " East",
+        city: "Pune",
+        service: "Kurti",
+        paise: 85000,
+      },
+    });
+    expect(another.ok()).toBe(true);
+    const otherId = await another.json();
 
     await register(page.context(), "customer");
     await page.goto("/");
@@ -38,19 +49,18 @@ test("a saved garment preview appears in the tailor's order", async ({
       .poll(() =>
         live.evaluate(
           (canvas: HTMLCanvasElement) =>
-            canvas.getContext("2d")?.getImageData(112, 106, 1, 1).data[3],
+            canvas.getContext("2d")?.getImageData(300, 300, 1, 1).data[3],
         ),
       )
       .toBe(255);
     const original = await live.evaluate((canvas: HTMLCanvasElement) =>
       canvas.toDataURL(),
     );
-    await page.getByLabel("Neckline").selectOption("v");
-    await page
-      .locator("fieldset")
-      .getByRole("combobox", { name: /Sleeve/ })
-      .selectOption("long");
-    await page.getByLabel("Pattern").selectOption("dots");
+    for (const name of ["V-neck", "Long", "Dots"]) {
+      const choice = page.getByRole("button", { name, exact: true });
+      await choice.click();
+      await expect(choice).toHaveAttribute("aria-pressed", "true");
+    }
     await expect
       .poll(() =>
         live.evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL()),
@@ -85,6 +95,25 @@ test("a saved garment preview appears in the tailor's order", async ({
     await page
       .locator("input[name=day]")
       .fill(new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10));
+    const booking = page.locator(".booking");
+    const buffer = await booking.locator("canvas").screenshot();
+    await booking
+      .locator("input[type=file]")
+      .setInputFiles({ buffer, name: "design.png", mimeType: "image/png" });
+    await booking.locator(".photo-frame").click();
+    const share = booking.getByRole("checkbox", { name: /Share this photo/ });
+    await expect(share).not.toBeChecked();
+    await share.check();
+    await booking.locator("select[name=shop]").selectOption(otherId);
+    await expect(share).not.toBeChecked();
+    await booking.locator("select[name=shop]").selectOption(shopId);
+    await expect(share).not.toBeChecked();
+    await share.check();
+    await booking
+      .locator(".photo-editor textarea")
+      .fill("Match the marked neckline");
+    await expect(share).not.toBeChecked();
+    await share.check();
     await page.getByRole("button", { name: "Confirm quote request" }).click();
     await expect(page.getByText("Saved", { exact: true })).toBeVisible();
 
@@ -99,6 +128,9 @@ test("a saved garment preview appears in the tailor's order", async ({
     await expect(
       order.getByRole("img", { name: "Garment preview" }),
     ).toBeVisible();
+    await order.getByRole("button", { name: "View reference photo" }).click();
+    await expect(order.locator(".photo-ring")).toHaveCount(1);
+    await expect(order).toContainText("Match the marked neckline");
     await expect
       .poll(() =>
         order

@@ -10,6 +10,7 @@ import {
 } from "react";
 import type { T } from "../client";
 import { wordmark } from "./brand";
+import { lite } from "./lite";
 import type { makeWorld } from "./world";
 import "./replay.css";
 
@@ -41,6 +42,7 @@ function Film({ t, close }: { t: T; close: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const video = useRef<HTMLVideoElement>(null);
+  const hem = useRef<HTMLCanvasElement>(null);
   const timeline = useRef<gsap.core.Timeline | null>(null);
   const [recording, setRecording] = useState(false);
   const [chapter, setChapter] = useState(-1);
@@ -100,9 +102,18 @@ function Film({ t, close }: { t: T; close: () => void }) {
         );
     }
     if (player) {
-      // A clean render of the same five scenes, only fetched if WebGL is unavailable.
+      // Keep the recorded atelier on low-power devices and stitch the final frame locally.
+      const endFrame = hem.current ? lite(hem.current) : undefined;
       const tick = () => {
         update(player.currentTime);
+        if (endFrame && hem.current && player.currentTime >= 12.8) {
+          hem.current.style.opacity = String(
+            Math.min(1, (player.currentTime - 12.8) / 0.6),
+          );
+          endFrame.render(
+            Math.min(1, (player.currentTime - 12.8) / (duration - 12.8)),
+          );
+        }
         if (!player.paused) frame = requestAnimationFrame(tick);
       };
       player.addEventListener(
@@ -217,13 +228,16 @@ function Film({ t, close }: { t: T; close: () => void }) {
     >
       <figure aria-hidden="true">
         {recording ? (
-          <video
-            ref={video}
-            muted
-            playsInline
-            onEnded={close}
-            onError={() => setFailed(true)}
-          />
+          <>
+            <video
+              ref={video}
+              muted
+              playsInline
+              onEnded={close}
+              onError={() => setFailed(true)}
+            />
+            <canvas className="film-hem" width="680" height="680" ref={hem} />
+          </>
         ) : (
           <canvas ref={canvas} />
         )}

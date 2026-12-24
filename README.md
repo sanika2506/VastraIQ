@@ -33,6 +33,23 @@ Existing databases receive the optional shop fields through Alembic when the API
 
 Sign in as a customer to save designs and private measurements.
 
+## Design studio and reference photos
+
+Open Designs to try garment shapes, fabric colours, patterns, sleeves and necklines. The zoom control shows stitching and neckline details. The illustration shows styling only. Confirm fit and sizing with the tailor. The first visit animation and scroll effects respect reduced motion. Replay Intro starts the full film on demand.
+
+Use Camera on localhost or HTTPS, or select a JPEG, PNG or WebP from Gallery. Tap a detail to mark it, or focus the image and press Enter then use the arrow keys. A draft can have up to six circles and a 400-character note. Saving a garment leaves the reference in memory. Refreshing or signing out discards the draft.
+
+In Orders, choose a design and shop. Check the sharing box for that shop to include the photo with this quote request. Editing the photo, changing recipients or changing designs clears consent. Photos are resized, stripped of metadata, encrypted with the existing data key and fetched only on request by the customer or the shop owner. A repeat order needs its own reference. Run the database migrations and install the updated backend requirements before testing.
+
+## Vastra Assistant and quote requests
+
+Open the chat button at the bottom right. Change the site language for English, Hindi or Marathi. The assistant recognizes common phrases locally, with no model download or API key. It uses the marketplace API for current listings and signed-in data. There is no chat transcript service. The existing optional Gemini image generator is separate.
+
+- Try **Pune kurti under ₹1,500** or **पुणे कुर्ती ₹१,५००**. Refine the results with a new amount, city or garment, or remove a filter. Starting prices are estimates. Use **View directory** to compare up to three shops and see completed-order reviews.
+- Choose **Request quote** from a listing. Edit the design, sign in and save it, or select a saved design. The draft stays in memory while signing in as a customer on the same page. A reload clears unsaved work. Check the selected shop and garment before confirming. Keep measurements in the private profile form, outside chat.
+- The time picker checks unreserved hourly slots from 10 am through 5 pm IST. Check the shop’s published hours separately. Each quote request reserves a slot. If someone else takes the time first, choose a new time without re-entering your design.
+- As a tailor, try **Today’s priorities**, **Pending quotes** or **Fabric stock**. Open an order to enter a quote or advance production. Customers can ask for **My orders**. The stitched line shows progress, with the next step below it.
+
 ## Two-account walkthrough
 
 1. Register as a tailor. Under Business publish a shop, city, service and starting price. Add a storefront pin to make the shop visible on the map.

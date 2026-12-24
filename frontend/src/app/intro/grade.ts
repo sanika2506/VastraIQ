@@ -16,19 +16,24 @@ float motes(vec2 p,float k){
  float s=.035+.084*h;
  return exp(-dot(q,q)/(s*s))*pow(h,4.)*(.2+.6*abs(sin(h*41.+t)));
 }
+// Macro view of bias-cut silk. Sample the displaced surface for a moving normal.
+float drape(vec2 p,float phase){
+ float u=6.1*p.x+3.4*p.y+phase+.95*sin(2.1*p.y-phase)+.57*cos(2.4*p.x+phase);
+ return .15*sin(u)+.043*cos(2.4*u+.9*p.y)+.017*sin(u*4.7-2.*p.y+phase);
+}
 vec3 silk(vec2 p,float time,float depth){
- float fold=p.x*.73+p.y*.67+.17*sin(p.y*3.3-time*.54)+.15*sin(p.x*2.+time*.65);
- float a=fold*8.-time*.95;
- float soft=.5+.5*cos(a+.88*sin(a)+p.x*.55);
- float b=.5+.5*sin(2.*a+1.35*cos(p.x*1.69+time*.28));
- float l=(soft*.7+.31*b);
- l=mix(l,l*.47+.31,depth);
- vec3 hue=mix(vec3(.11,.01,.036),vec3(.61,.067,.156),l);
- hue+=vec3(.43,.195,.146)*pow(l,5.);
- vec2 u=(p+.085*sin(a)*vec2(.5,.14))*vec2(445.,391.);
- float thread=sin(u.x+sin(u.y*.11))*cos(u.y);
- hue+=.032*thread+.028*(rnd(gl_FragCoord.xy)-.5);
- return hue;
+ float phase=time*.57;
+ vec2 e=vec2(.002,0.);
+ float z=drape(p,phase);
+ vec3 n=normalize(vec3(z-drape(p+e,phase),z-drape(p+e.yx,phase),e.x));
+ vec3 lamp=normalize(vec3(-.55+.28*sin(phase),.48,1.));
+ float sheen=pow(sat(dot(n,normalize(lamp+vec3(0,0,1)))),14.);
+ float rim=pow(1.-n.z,2.);
+ vec3 hue=mix(vec3(.13,.009,.045),vec3(.68,.075,.22),sat(.5+z*1.6)*sat(dot(n,lamp)+.12));
+ hue+=vec3(1.,.54,.38)*(.31*sheen+.38*rim);
+ vec2 thread=(p+z*vec2(.12,.18))*vec2(593.,470.);
+ hue*=1.+.053*sin(thread.x+sin(thread.y))*cos(thread.y);
+ return hue*(1.-.25*depth)+.023*(rnd(gl_FragCoord.xy)-.5);
 }
 void main(){
  vec2 p=(v-.5)*vec2(ratio,1.)*2.;
@@ -94,7 +99,16 @@ void main(){
   float mask=max(stitch*trail,thread*(1.-smoothstep(14.2,15.,t)));
   fabric=mix(fabric,ink,mask);
   fabric+=gold*glint*stitch*.24*sin(lead*3.14);
-  fabric+=gold*pulse(edge-.022,.004)*reveal;
+  // Polished taper and thread eye follow the growing seam.
+  vec2 pin=vec2(seam-x,q.y/stamp+.04);
+  pin.y-=pin.x*.38+.018*sin(lead*69.);
+  float radius=.015*(1.-smoothstep(.13,.39,pin.x));
+  float metal=(1.-smoothstep(radius,radius+.004,abs(pin.y)))*smoothstep(-.03,-.014,pin.x)*(1.-smoothstep(.36,.4,pin.x));
+  metal*=1.-pulse(length(pin*vec2(.34,1.)),.008);
+  metal*=smoothstep(.04,.15,lead)*(1.-smoothstep(.91,1.,lead));
+  fabric=mix(fabric,vec3(.48,.34,.21)+vec3(.8,.84,.81)*pulse(pin.y-.003,.009),metal);
+  float hem=pulse(edge-.022,.004)+pulse(edge-.051,.003)+pulse(edge-.036-.009*cos(p.x*68.),.004);
+  fabric+=gold*hem*reveal;
   c=mix(c,fabric,blend);
   alpha=smoothstep(-.017,.02,edge);
  }

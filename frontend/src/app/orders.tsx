@@ -1,12 +1,15 @@
 import { GarmentPreview } from "./garment-preview";
-import { AppointmentVoice } from "./dictate";
+import Booking from "./booking";
+import { OrderReference, type PhotoProps } from "./reference-photo";
+import { stages, stageNames } from "./stages";
 import { useEffect, useState } from "react";
 import { api, type T, type User } from "./client";
 import type { Shop, Design, Profile } from "./studio";
 import { locationPayload, ShopLocationFields } from "./shop-locator";
 import { garmentLabel, measurementLabels } from "./labels";
 import { shopName } from "./shop-profile";
-type Order = {
+export type Order = {
+  has_reference?: boolean;
   id: string;
   name: string;
   owner: string;
@@ -19,7 +22,7 @@ type Order = {
   rating?: number;
   shop: string;
 };
-type Entry = {
+export type Entry = {
   id: string;
   kind: string;
   label: string;
@@ -35,13 +38,25 @@ function date(stamp: number, t: T) {
   );
 }
 export default function Orders({
+  photo,
+  setPhoto,
+  shopId,
+  chooseShop,
+  designId,
+  chooseDesign,
+  targetOrder,
   user,
   t,
   shops,
   profiles,
   designs,
   refresh,
-}: {
+}: PhotoProps & {
+  shopId: string;
+  chooseShop: (id: string) => void;
+  designId: string;
+  chooseDesign: (id: string) => void;
+  targetOrder: string;
   user: User;
   t: T;
   shops: Shop[];
@@ -55,6 +70,12 @@ export default function Orders({
     [rev, R] = useState(0),
     [pending, B] = useState(false);
   const customer = user.role === "customer";
+  useEffect(() => {
+    if (!targetOrder || !orders.length) return;
+    const el = document.getElementById("order-" + targetOrder);
+    el?.focus({ preventScroll: true });
+    el?.scrollIntoView({ block: "start" });
+  }, [targetOrder, orders]);
   const mm = t("mm", "मिमी", "मिमी");
   useEffect(() => {
     let active = true;
@@ -79,7 +100,12 @@ export default function Orders({
       M("ok");
       R((v) => v + 1);
       refresh();
+      return true;
     } catch (err) {
+      if (path === "orders" && String(err).includes("409")) {
+        M("taken");
+        return false;
+      }
       M(
         path.endsWith("/review")
           ? "review"
@@ -87,34 +113,13 @@ export default function Orders({
             ? "conflict"
             : "error",
       );
+      return false;
     } finally {
       B(false);
     }
   }
-  const states = [
-    "QUOTE_REQUESTED",
-    "QUOTED",
-    "CONFIRMED",
-    "FABRIC_RECEIVED",
-    "CUTTING",
-    "STITCHING",
-    "QUALITY_CHECK",
-    "READY_FOR_DELIVERY",
-    "DELIVERED",
-    "COMPLETED",
-  ];
-  const names = [
-    t("Quote requested", "भाव मांगा", "दर मागितला"),
-    t("Quoted", "कीमत बताई गई", "दर कळवला"),
-    t("Confirmed", "पुष्टि हुई", "पुष्टी झाली"),
-    t("Fabric received", "कपड़ा मिला", "कापड मिळाले"),
-    t("Cutting", "कटाई", "कापणी"),
-    t("Stitching", "सिलाई", "शिलाई"),
-    t("Quality check", "जांच", "तपासणी"),
-    t("Ready", "तैयार", "तयार"),
-    t("Delivered", "दिया गया", "दिले"),
-    t("Completed", "पूर्ण", "पूर्ण"),
-  ];
+  const states = stages;
+  const names = stageNames(t);
   const save = t("Save", "सहेजें", "जतन करा"),
     price = t("Price", "कीमत", "किंमत"),
     shop = t("Shop", "दुकान", "दुकान"),
@@ -127,25 +132,31 @@ export default function Orders({
       </button>
       {msg && (
         <p role="status">
-          {msg === "ok"
-            ? t("Saved", "सहेजा गया", "जतन केले")
-            : msg === "review"
-              ? t(
-                  "Review could not be posted. Refresh to check if you already reviewed this order.",
-                  "समीक्षा प्रकाशित नहीं हुई। पेज फिर लोड करके जाँचें कि समीक्षा पहले से दर्ज है या नहीं।",
-                  "अभिप्राय प्रकाशित झाला नाही. पान पुन्हा लोड करून अभिप्राय आधीच नोंदवला आहे का ते पाहा.",
-                )
-              : msg === "conflict"
+          {msg === "taken"
+            ? t(
+                "That time was just taken. Choose another slot.",
+                "यह समय भर गया। दूसरा समय चुनें।",
+                "ही वेळ बुक झाली. दुसरी वेळ निवडा.",
+              )
+            : msg === "ok"
+              ? t("Saved", "सहेजा गया", "जतन केले")
+              : msg === "review"
                 ? t(
-                    "Slot taken, insufficient stock or outdated order",
-                    "समय उपलब्ध नहीं, स्टॉक कम या ऑर्डर बदल गया",
-                    "वेळ उपलब्ध नाही, साठा कमी किंवा ऑर्डर बदलली",
+                    "Review could not be posted. Refresh to check if you already reviewed this order.",
+                    "समीक्षा प्रकाशित नहीं हुई। पेज फिर लोड करके जाँचें कि समीक्षा पहले से दर्ज है या नहीं।",
+                    "अभिप्राय प्रकाशित झाला नाही. पान पुन्हा लोड करून अभिप्राय आधीच नोंदवला आहे का ते पाहा.",
                   )
-                : t(
-                    "Check your details and future date",
-                    "विवरण और भविष्य की तारीख जांचें",
-                    "तपशील व पुढील तारीख तपासा",
-                  )}
+                : msg === "conflict"
+                  ? t(
+                      "Slot taken, insufficient stock or outdated order",
+                      "समय उपलब्ध नहीं, स्टॉक कम या ऑर्डर बदल गया",
+                      "वेळ उपलब्ध नाही, साठा कमी किंवा ऑर्डर बदलली",
+                    )
+                  : t(
+                      "Check your details and future date",
+                      "विवरण और भविष्य की तारीख जांचें",
+                      "तपशील व पुढील तारीख तपासा",
+                    )}
         </p>
       )}
       {customer ? (
@@ -158,78 +169,20 @@ export default function Orders({
             )}
           </p>
         ) : (
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              const { shop, design, profile, day, hour } = Object.fromEntries(
-                new FormData(e.currentTarget),
-              );
-              void send("orders", {
-                shop,
-                design,
-                profile,
-                slot: Date.parse(day + "T" + hour + ":00:00+05:30") / 1000,
-              });
-            }}
-          >
-            <AppointmentVoice t={t} shops={shops} />
-            <label>
-              {shop}
-              <select id="bookingShop" name="shop">
-                {shops.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {shopName(s, t)} · {garmentLabel(s.city, t)} ·{" "}
-                    {garmentLabel(s.service, t)} ₹{s.paise / 100}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              {t("Design", "डिज़ाइन", "डिझाइन")}
-              <select name="design">
-                {designs.map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {garmentLabel(d.garment, t)} · {d.notes}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              {t(
-                "Share measurements with this shop",
-                "इस दुकान से माप साझा करें",
-                "या दुकानाशी मापे शेअर करा",
-              )}
-              <select name="profile">
-                <option value="">
-                  {t("Keep private", "निजी रखें", "खाजगी ठेवा")}
-                </option>
-                {profiles.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              {t("Appointment", "अपॉइंटमेंट", "भेट")} IST
-              <input id="bookingDay" required name="day" type="date" />
-              <select id="bookingHour" name="hour">
-                {Array.from({ length: 8 }, (_, i) => (
-                  <option key={i} value={i + 10}>
-                    {i + 10}:00
-                  </option>
-                ))}
-              </select>
-            </label>
-            <button disabled={pending}>
-              {t(
-                "Confirm quote request",
-                "भाव का अनुरोध भेजें",
-                "दरासाठी विनंती पाठवा",
-              )}
-            </button>
-          </form>
+          <Booking
+            photo={photo}
+            setPhoto={setPhoto}
+            t={t}
+            shopId={shopId}
+            chooseShop={chooseShop}
+            designId={designId}
+            chooseDesign={chooseDesign}
+            shops={shops}
+            designs={designs}
+            profiles={profiles}
+            pending={pending}
+            submit={(data) => send("orders", data)}
+          />
         )
       ) : (
         <>
@@ -364,11 +317,40 @@ export default function Orders({
         const phone = customer ? listing?.phone?.replace(/\D/g, "") : "";
         const recipient = phone?.length === 10 ? "91" + phone : phone || "";
         return (
-          <article key={o.id}>
+          <article
+            key={o.id}
+            className="order-card"
+            tabIndex={-1}
+            id={"order-" + o.id}
+          >
             <small>{date(o.slot, t)}</small>
             <h2>
               {displayName} · {names[i]}
             </h2>
+            <div className="stitch-track" key={o.state} aria-hidden="true">
+              {states.map((stage, n) => (
+                <i key={stage} className={n <= i ? "stitched" : ""} />
+              ))}
+            </div>
+            {next && (
+              <p className="next-step">
+                {customer === [1, 8].includes(i)
+                  ? t("Your turn", "आपकी बारी", "तुमची पाळी")
+                  : customer
+                    ? t(
+                        "Waiting for tailor",
+                        "दर्जी की प्रतीक्षा",
+                        "शिंप्याची प्रतीक्षा",
+                      )
+                    : t(
+                        "Waiting for customer",
+                        "ग्राहक की प्रतीक्षा",
+                        "ग्राहकाची प्रतीक्षा",
+                      )}
+                {" · "}
+                {names[i + 1]}
+              </p>
+            )}
             <p>
               #{o.id.slice(0, 8)} · {garmentLabel(o.design.garment, t)} ·{" "}
               {o.design.notes} {o.paise ? "₹" + o.paise / 100 : ""}
@@ -379,6 +361,7 @@ export default function Orders({
               image={o.design.image}
               t={t}
             />
+            {o.has_reference && <OrderReference id={o.id} t={t} />}
             {o.profile && (
               <p>
                 {o.profile.name} ·{" "}
@@ -404,11 +387,13 @@ export default function Orders({
             )}
             <details>
               <summary>{t("History", "इतिहास", "इतिहास")}</summary>
-              {o.history.map((h) => (
-                <div key={h.state}>
-                  {names[states.indexOf(h.state)]} · {date(h.stamp, t)}
-                </div>
-              ))}
+              <div className="stitch-history">
+                {o.history.map((h) => (
+                  <div key={h.state}>
+                    {names[states.indexOf(h.state)]} · {date(h.stamp, t)}
+                  </div>
+                ))}
+              </div>
             </details>
             <a
               className="order-share"

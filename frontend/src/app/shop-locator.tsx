@@ -43,15 +43,24 @@ function inArea(point: Point, area: MapArea) {
 }
 
 export default function ShopLocator({
+  quote,
+  compare,
+  compared,
   shops,
   t,
   loading,
+  mapVisible,
+  setMapVisible,
 }: {
+  quote?: (shop: Shop) => void;
+  compare: (id: string) => void;
+  compared: string[];
   shops: Shop[];
   t: T;
   loading: boolean;
+  mapVisible: boolean;
+  setMapVisible: (visible: boolean) => void;
 }) {
-  const [mapVisible, setMapVisible] = useState(false);
   const [activeId, setActiveId] = useState("");
   const [area, setArea] = useState<MapArea | null>(null);
   const [viewer, setViewer] = useState<Point | null>(null);
@@ -462,6 +471,27 @@ export default function ShopLocator({
                 </p>
               )}
               <div className="shop-card-actions">
+                {quote && (
+                  <button className="quote-action" onClick={() => quote(shop)}>
+                    {t("Request quote", "भाव पूछें", "दर विचारा")}
+                  </button>
+                )}
+                <button
+                  className="light"
+                  aria-pressed={compared.includes(shop.id)}
+                  disabled={compared.length >= 3 && !compared.includes(shop.id)}
+                  onClick={() => compare(shop.id)}
+                >
+                  {compared.includes(shop.id)
+                    ? t("✓ Selected", "✓ चयनित", "✓ निवडले")
+                    : t("Compare", "तुलना करें", "तुलना करा")}
+                </button>
+                {compared.length > 1 && compared.includes(shop.id) && (
+                  <a href="#compare">
+                    {t("View comparison", "तुलना देखें", "तुलना पहा")} (
+                    {compared.length}) ↑
+                  </a>
+                )}
                 {point ? (
                   <>
                     <button

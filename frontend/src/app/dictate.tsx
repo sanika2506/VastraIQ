@@ -130,26 +130,6 @@ export function Dictate({
   );
 }
 
-export function interpret(raw: string) {
-  const text = raw
-    .toLowerCase()
-    .replace(/[०-९]/g, (c) => String(c.charCodeAt(0) - 2406));
-  const terms = [
-    /kurti|कुर्ती|कुर्ति/,
-    /blouse|ब्लाउज|ब्लाऊज/,
-    /shirt|शर्ट/,
-    /kurta|कुर्ता/,
-    /dress|ड्रेस/,
-    /lehenga|लहंगा|लेहेंगा/,
-    /trouser|पैंट|पँट/,
-    /salwar|सलवार/,
-  ];
-  const index = terms.findIndex((r) => r.test(text));
-  const price =
-    text.match(/\d{3,6}/)?.[0] || (/पंधराशे|पंद्रह सौ/.test(text) ? "1500" : "");
-  return { index, price };
-}
-
 export function Generate({
   t,
   notes,
@@ -231,7 +211,15 @@ export function Generate({
   );
 }
 
-export function AppointmentVoice({ t, shops }: { t: T; shops: Shop[] }) {
+export function AppointmentVoice({
+  t,
+  shops,
+  change,
+}: {
+  t: T;
+  shops: Shop[];
+  change: (shop?: string, day?: string, hour?: string) => void;
+}) {
   const [command, C] = useState("");
   function apply(text: string) {
     C(text);
@@ -239,16 +227,11 @@ export function AppointmentVoice({ t, shops }: { t: T; shops: Shop[] }) {
       .replace(/[०-९]/g, (c) => String(c.charCodeAt(0) - 2406))
       .toLowerCase();
     const shop = shops.find((s) => raw.includes(s.name.toLowerCase()));
-    if (shop)
-      (document.getElementById("bookingShop") as HTMLSelectElement).value =
-        shop.id;
-    if (/tomorrow|कल|उद्या/.test(raw))
-      (document.getElementById("bookingDay") as HTMLInputElement).value =
-        new Date(Date.now() + 106200000).toISOString().slice(0, 10);
+    const day = /tomorrow|कल|उद्या/.test(raw)
+      ? new Date(Date.now() + 106200000).toISOString().slice(0, 10)
+      : undefined;
     const hour = raw.match(/\b(1[0-7])\b/)?.[1];
-    if (hour)
-      (document.getElementById("bookingHour") as HTMLSelectElement).value =
-        hour;
+    change(shop?.id, day, hour);
   }
   return (
     <>

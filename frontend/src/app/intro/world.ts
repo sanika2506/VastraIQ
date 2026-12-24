@@ -235,10 +235,11 @@ export function makeWorld(
         (20.55 - 18.52 * dolly + 0.36 * portrait * door) * (1 - macro) +
         (0.466 - 0.092 * tight) * macro;
       cam.position.set(
-        0.018 * Math.sin(t * 1.9) * dolly -
+        0.32 * Math.sin((t - 4.48) * 1.32) * (1 - door) -
           0.245 * door * (1 - macro) -
           0.021 * macro,
-        1.39 -
+        1.39 +
+          0.29 * (1 - door) * Math.cos((t - 4.48) * 0.84) -
           0.068 * dolly +
           0.047 * Math.sin(t) * dolly -
           0.15 * door -
@@ -248,6 +249,7 @@ export function makeWorld(
       );
       const lookY = 1.32 - 0.121 * door - 0.274 * macro - 0.029 * tight;
       cam.lookAt(0.074 * door * (1 - macro), lookY, 0.316);
+      cam.rotateZ(0.037 * Math.sin((t - 4.48) * 1.32) * (1 - door));
       cam.fov = 53 + 7 * portrait - 13 * door - 4 * tight;
       cam.updateProjectionMatrix();
       uniforms.focus.value = T.MathUtils.lerp(

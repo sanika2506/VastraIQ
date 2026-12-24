@@ -90,6 +90,12 @@ orders = Table(
     Column("review", String(400)),
     UniqueConstraint("shop", "slot"),
 )
+order_references = Table(
+    "order_references",
+    meta,
+    Column("booking", String(36), ForeignKey("orders.id"), primary_key=True),
+    Column("payload", String, nullable=False),
+)
 history = Table(
     "history",
     meta,

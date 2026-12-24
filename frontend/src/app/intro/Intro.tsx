@@ -13,8 +13,9 @@ export default function Intro({ t }: { t: T }) {
     let timer = 0;
     let frame = requestAnimationFrame((start) => {
       if (!firstVisit() || motion.matches || document.hidden) return;
+      target.hidden = false;
       const stage = lite(target);
-      if (!stage) return;
+      if (!stage) return finish();
       const draw = (now: number) => {
         const elapsed = now - start;
         if (elapsed >= duration || motion.matches) return finish();
@@ -24,7 +25,6 @@ export default function Intro({ t }: { t: T }) {
       timer = window.setTimeout(finish, duration);
       motion.addEventListener("change", finish);
       draw(start);
-      target.hidden = false;
     });
     function finish() {
       cancelAnimationFrame(frame);
@@ -39,55 +39,14 @@ export default function Intro({ t }: { t: T }) {
       className="atelier"
       role="img"
       aria-label={t(
-        "A tailor beside a teal kurti with floral embroidery",
-        "फूलों की कढ़ाई वाली हरी-नीली कुर्ती के पास बैठी दर्जी",
-        "फुलांचे भरतकाम केलेल्या मोरपंखी कुर्तीजवळ बसलेल्या शिंपी",
+        "Two models in a teal sari and a tailored jumpsuit",
+        "हरे-नीले रंग की साड़ी और जंपसूट में दो मॉडल",
+        "मोरपंखी साडी आणि जंपसूटमधील दोन मॉडेल",
       )}
     >
-      <div className="atelier-portrait">
-        <canvas
-          ref={canvas}
-          hidden
-          width="680"
-          height="680"
-          aria-hidden="true"
-        />
-      </div>
-      <svg
-        aria-hidden="true"
-        className="atelier-thread"
-        viewBox="0 0 540 100"
-        fill="none"
-      >
-        <path
-          d="M4 48 C84 11 163 101 238 61 C312 23 244 2 232 37 C221 75 337 92 431 47"
-          stroke="#d39725"
-          strokeWidth="3"
-          strokeLinecap="round"
-        />
-        <path
-          d="M430 47 L533 12"
-          stroke="#273856"
-          strokeWidth="3"
-          strokeLinecap="round"
-        />
-        <ellipse
-          cx="434"
-          cy="46"
-          rx="12"
-          ry="3.5"
-          transform="rotate(-19 434 46)"
-          fill="#fffaf5"
-          stroke="#273856"
-          strokeWidth="2"
-        />
-        <path
-          d="M411 56 L434 46"
-          stroke="#d39725"
-          strokeWidth="3"
-          strokeLinecap="round"
-        />
-      </svg>
+      <span aria-hidden="true">SilaiAI</span>
+      <div className="atelier-portrait" />
+      <canvas ref={canvas} hidden width="680" height="680" aria-hidden="true" />
     </div>
   );
 }
