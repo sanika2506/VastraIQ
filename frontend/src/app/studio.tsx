@@ -434,6 +434,7 @@ export default function Studio({
             </label>
           </div>
           <PreviewFields
+            active={tab === 1}
             garment={garment}
             preview={preview}
             onChange={setPreview}

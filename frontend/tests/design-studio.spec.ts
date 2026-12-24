@@ -25,6 +25,7 @@ test("the studio renders each garment and stays usable at phone widths", async (
   await page.locator(".design-panel a").click();
   const desk = page.locator(".design-desk");
   await expect(desk).toBeVisible();
+  await desk.getByRole("button", { name: "2D", exact: true }).click();
   const select = desk.locator("select[name=garment]");
   const canvas = desk.locator("canvas");
   const clothes = await select.locator("option").allTextContents();
@@ -64,6 +65,92 @@ test("the studio renders each garment and stays usable at phone widths", async (
       ).toBeLessThanOrEqual(width);
     }
   }
+});
+
+test("3D draping, rotation, zoom and switching views preserve the design", async ({
+  page,
+}, info) => {
+  test.setTimeout(90000);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 1340, height: 900 });
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("/");
+  await page.locator(".design-panel a").click();
+  const stage = page.locator(".sketch-stage");
+  const model = stage.locator("canvas[data-ready=true]");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await expect(model).toBeVisible({ timeout: 20000 });
+  await button("Collared").click();
+  await button("Front view").click();
+  await expect(stage.getByText("0°", { exact: true })).toBeVisible();
+  await stage.screenshot({ path: info.outputPath("front.png") });
+  const pixels = () =>
+    model.evaluate((el: HTMLCanvasElement) => el.toDataURL());
+  const original = await pixels();
+  await button("Rotate right").click();
+  await expect.poll(pixels).not.toEqual(original);
+  await model.press("ArrowLeft");
+  await expect(stage.getByText("30°", { exact: true })).toBeVisible();
+  await stage.screenshot({ path: info.outputPath("angled.png") });
+  const box = (await model.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 + 150, box.y + box.height / 2, {
+    steps: 5,
+  });
+  await page.mouse.up();
+  await expect(stage.getByText("30°", { exact: true })).toHaveCount(0);
+  await button("Zoom preview").click();
+  await expect(stage).toHaveAttribute("data-zoom", "true");
+  await button("Zoom preview").click();
+  await button("Auto rotate").click();
+  await expect(button("Auto rotate")).toHaveAttribute("aria-pressed", "true");
+  await button("Front view").click();
+  await expect(button("Auto rotate")).toHaveAttribute("aria-pressed", "false");
+  const select = page.locator("select[name=garment]");
+  const renders = new Set<string>();
+  for (const label of await select.locator("option").allTextContents()) {
+    await select.selectOption({ label });
+    await expect(model).toHaveAttribute("aria-label", new RegExp(label));
+    await expect.poll(async () => !renders.has(await pixels())).toBe(true);
+    renders.add(await pixels());
+  }
+  await select.selectOption("Kurti");
+  await button("Long").click();
+  await button("Stripes").click();
+  await button("Colour #0b6969").click();
+  await page.setViewportSize({ width: 375, height: 825 });
+  await stage.screenshot({ path: info.outputPath("phone.png") });
+  await button("2D").click();
+  await expect(stage.locator("canvas[data-ready]")).toHaveCount(0);
+  await expect(button("Long")).toHaveAttribute("aria-pressed", "true");
+  await button("3D").click();
+  await expect(model).toBeVisible();
+  await expect(button("Stripes")).toHaveAttribute("aria-pressed", "true");
+  expect(errors).toEqual([]);
+});
+
+test("the front illustration remains usable without WebGL", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const get = HTMLCanvasElement.prototype.getContext;
+    Object.defineProperty(HTMLCanvasElement.prototype, "getContext", {
+      value: function (kind: string, ...args: unknown[]) {
+        return kind.startsWith("webgl")
+          ? null
+          : Reflect.apply(get, this, [kind, ...args]);
+      },
+    });
+  });
+  await page.goto("/");
+  await page.locator(".design-panel a").click();
+  await expect(page.locator(".sketch-fallback")).toBeVisible({
+    timeout: 15000,
+  });
+  await expect(page.locator(".sketch-stage canvas")).toBeVisible();
 });
 
 test("capture and retake stop the synthetic camera, and removal clears annotations", async ({

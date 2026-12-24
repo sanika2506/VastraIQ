@@ -44,6 +44,7 @@ test("a saved garment preview appears in the tailor's order", async ({
     await register(page.context(), "customer");
     await page.goto("/");
     await page.getByRole("button", { name: "Designs", exact: true }).click();
+    await page.getByRole("button", { name: "2D", exact: true }).click();
     const live = page.locator("fieldset canvas");
     await expect
       .poll(() =>
