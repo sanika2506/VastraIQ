@@ -1,6 +1,8 @@
-# VastraIQ · SilaiAI
+# VastraIQ
 
-A multilingual tailoring marketplace in development. See [scope](plan.md), [progress](progress.md) and [architecture](docs/architecture.md).
+A tailoring marketplace for browsing local shops, customizing garments, and managing quotes and orders in English, Hindi, and Marathi. [Open VastraIQ on Render](https://vastraiq-ls77.onrender.com/).
+
+See the [project scope](plan.md), [progress](progress.md), and [architecture](docs/architecture.md).
 
 ## Local setup
 
@@ -35,7 +37,9 @@ Sign in as a customer to save designs and private measurements.
 
 ## Design studio and reference photos
 
-Open Designs to try garment shapes, fabric colours, patterns, sleeves and necklines. The zoom control shows stitching and neckline details. The illustration shows styling only. Confirm fit and sizing with the tailor. The first visit animation and scroll effects respect reduced motion. Replay Intro starts the full film on demand.
+Open **Designs** to customize colours, patterns, sleeves, and necklines across ten garment types. In **3D**, drag to rotate, use the arrow buttons or keyboard arrow keys, or start auto-rotation. Use the zoom button to inspect details. Switch to **2D** for the front illustration, which also loads automatically when WebGL is unavailable. Confirm fit and sizing with the tailor.
+
+The first-visit animation and scroll effects respect reduced motion. Use the pause button in the header to stop the background motion, or choose **Replay Intro** to watch the full film.
 
 Use Camera on localhost or HTTPS, or select a JPEG, PNG or WebP from Gallery. Tap a detail to mark it, or focus the image and press Enter then use the arrow keys. A draft can have up to six circles and a 400-character note. Saving a garment leaves the reference in memory. Refreshing or signing out discards the draft.
 
@@ -65,5 +69,5 @@ Preview the homepage in [English](docs/screens/en.png), [Hindi](docs/screens/hi.
 ## Optional services
 
 * [API endpoints](docs/api.md) and [current database diagram](docs/database.md).
-* In Designs, choose a garment and adjust its colour, neckline, sleeve and pattern. The browser draws the preview locally without an API key. Save the design with your notes and select it in Orders. The tailor sees the same sketch on the order.
+* The browser renders garment previews locally. Save a design with your notes, then select it in Orders to share a 2D sketch with the tailor.
 * Speak now uses browser speech recognition when available. Check the language selector before starting. Speech can be processed by the browser provider. Edit or type a description in Designs. Example inputs include "navy shirt 1200", "मुझे एक ब्लाउज चाहिए" and "लाल कुर्ती पंधराशे रुपये". Orders recognizes a listed shop name, tomorrow and hours 10–17 IST. Review every field before sending. No automatic booking or payment.

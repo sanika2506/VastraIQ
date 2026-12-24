@@ -1,6 +1,6 @@
 # From a single thread to a masterpiece
 
-SilaiAI plays an original silent film once in each new tab session. To watch again, open the site directly in a fresh tab. Skip intro and Escape go straight to the homepage. Visitors who prefer reduced motion, arrive through a fragment link or block session storage go straight to the page.
+VastraIQ shows a short animation on the first visit when motion is enabled. Choose **Replay Intro** to watch the full silent film. Use **Skip intro** or press Escape to close it.
 
 ## Direction and rendering
 
