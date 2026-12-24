@@ -6,6 +6,8 @@ import {
   ArrowUpRight,
   Search,
   UserRound,
+  Pause,
+  Play,
   X,
 } from "lucide-react";
 import { api, type T, type User } from "./client";
@@ -24,6 +26,7 @@ export default function Home() {
     [error, E] = useState(""),
     [role, R] = useState("customer");
   const studio = useRef<StudioHandle>(null);
+  const [paused, setPaused] = useState(false);
   // Keep guest edits through customer sign-in, but never across sessions.
   const [session, resetStudio] = useState(0);
   const visit: StudioHandle["visit"] = (target, city) =>
@@ -110,7 +113,7 @@ export default function Home() {
   return (
     <>
       <Landscape />
-      <AtelierMotion signedIn={!!user} />
+      <AtelierMotion signedIn={!!user} paused={paused} />
       <header id="top" className={user ? undefined : "landing-header"}>
         <a href="#top" className="wordmark">
           <Scissors size={24} aria-hidden="true" />
@@ -145,6 +148,18 @@ export default function Home() {
         </a>
         <Languages />
         {languages}
+        <button
+          type="button"
+          className="motion-switch"
+          aria-label={
+            paused
+              ? t("Resume motion", "एनीमेशन चलाएँ", "अ‍ॅनिमेशन सुरू करा")
+              : t("Pause motion", "एनीमेशन रोकें", "अ‍ॅनिमेशन थांबवा")
+          }
+          onClick={() => setPaused(!paused)}
+        >
+          {paused ? <Play size={16} /> : <Pause size={16} />}
+        </button>
         {user ? (
           <button
             onClick={() =>
@@ -265,6 +280,13 @@ export default function Home() {
               {user.role === "customer" ? customer : tailor} · {user.email}
             </h2>
             <ReplayIntro t={t} />
+          </div>
+        )}
+        {!user && !paused && (
+          <div className="runway" aria-hidden="true">
+            <span>{t("Made to", "आपके", "तुमच्या")}</span>
+            <canvas />
+            <em>{t("measure.", "नाप का।", "मापाचे.")}</em>
           </div>
         )}
         {!mode && error && (

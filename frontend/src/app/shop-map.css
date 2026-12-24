@@ -84,7 +84,136 @@
 }
 
 .shop-travel-mode {
-  max-width: 16rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.shop-travel-mode legend {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.5rem 0;
+  font-weight: 600;
+}
+.travel-track {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+  position: relative;
+  isolation: isolate;
+  border-radius: 1.5rem;
+  border: var(--rim);
+  background: #ffffffc7;
+  box-shadow: var(--depth);
+  backdrop-filter: blur(20px);
+}
+.travel-track::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 25%;
+  border: 6px solid transparent;
+  box-sizing: border-box;
+  border-radius: 1.5rem;
+  background: linear-gradient(120deg, #492341, #932b59) padding-box;
+  filter: drop-shadow(0 5px 6px #57204135);
+  z-index: -1;
+}
+.travel-track[data-mode="walking"]::before {
+  transform: translateX(100%);
+}
+.travel-track[data-mode="transit"]::before {
+  transform: translateX(200%);
+}
+.travel-track[data-mode="bicycling"]::before {
+  transform: translateX(300%);
+}
+.travel-track label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  position: relative;
+  text-align: center;
+  cursor: pointer;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  padding: 1.2rem 0.65rem 1rem;
+  margin: 0;
+  border-radius: 1.5rem;
+  color: var(--wine);
+}
+.travel-track input {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+  opacity: 0;
+  margin: 0;
+  cursor: pointer;
+}
+.travel-track label:has(:checked) {
+  color: white;
+}
+.travel-track label:has(:focus-visible) {
+  outline: 3px solid var(--wine);
+  outline-offset: 2px;
+}
+.travel-check {
+  position: absolute;
+  right: 1rem;
+  top: 1rem;
+  visibility: hidden;
+  pointer-events: none;
+}
+.travel-track :checked ~ .travel-check {
+  visibility: visible;
+}
+@media (max-width: 680px) {
+  .travel-track {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .travel-track::before {
+    width: 50%;
+    height: 50%;
+  }
+  .travel-track[data-mode="transit"]::before {
+    transform: translateY(100%);
+  }
+  .travel-track[data-mode="bicycling"]::before {
+    transform: translate(100%, 100%);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .travel-track::before {
+    transition: transform 0.38s cubic-bezier(0.22, 0.84, 0.24, 1);
+  }
+  .travel-icon {
+    transition: transform 0.3s;
+  }
+  .travel-track label:hover .travel-icon {
+    transform: translateY(-3px);
+  }
+  .travel-track :checked + .travel-icon {
+    animation: depart 0.52s ease-out;
+  }
+}
+@keyframes depart {
+  0% {
+    transform: translateX(-12px) rotate(-12deg);
+  }
+  60% {
+    transform: translateX(4px) rotate(6deg);
+  }
+}
+@media (forced-colors: active) {
+  .travel-track label:has(:checked) {
+    outline: 2px solid Highlight;
+    outline-offset: -5px;
+  }
 }
 
 .shop-route-panel {

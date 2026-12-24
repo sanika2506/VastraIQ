@@ -42,7 +42,7 @@ test("shop discovery, guide and form errors follow language changes", async ({
       "placeholder",
       new RegExp(placeholder),
     );
-    await page.locator("header button").click();
+    await page.locator("header button:not(.motion-switch)").click();
     await page
       .locator(".shade form")
       .evaluate((form: HTMLFormElement) => form.reportValidity());

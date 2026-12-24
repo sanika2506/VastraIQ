@@ -41,6 +41,7 @@ export function Landscape() {
         </svg>
       ))}
       <div className="valley-grid" />
+      <canvas className="silk-sky" />
     </div>
   );
 }

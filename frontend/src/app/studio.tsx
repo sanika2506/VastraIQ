@@ -1,4 +1,5 @@
 import { useEffect, useImperativeHandle, useState, type Ref } from "react";
+import { Wallet, Search, MapPin } from "lucide-react";
 import { api, type User, type T } from "./client";
 import { Dictate, Generate } from "./dictate";
 import { garments, interpret, matchShops } from "./matching";
@@ -289,8 +290,18 @@ export default function Studio({
         </button>
       )}
       <div className="studio-view" hidden={tab !== 0}>
-        <div className="grid">
+        <form
+          className="tailor-search"
+          role="search"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const result = document.getElementById("tailor-results");
+            result?.focus({ preventScroll: true });
+            glideTo(result);
+          }}
+        >
           <label>
+            <MapPin size={17} aria-hidden="true" />
             {t(
               "Shop, address, city or garment",
               "दुकान, पता, शहर या परिधान",
@@ -308,6 +319,7 @@ export default function Studio({
             />
           </label>
           <label>
+            <Wallet size={17} aria-hidden="true" />
             {t("Budget", "बजट", "बजेट")} ₹
             <input
               type="number"
@@ -317,7 +329,11 @@ export default function Studio({
               onChange={(e) => L(e.target.value)}
             />
           </label>
-        </div>
+          <button type="submit">
+            <Search size={19} aria-hidden="true" />
+            {t("Search", "खोजें", "शोधा")}
+          </button>
+        </form>
         {tab === 0 && compared.length > 0 && (
           <Comparison
             t={t}

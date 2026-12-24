@@ -3,7 +3,7 @@ test("preference survives reload and switching retains input", async ({
   page,
 }) => {
   await page.goto("/");
-  await page.locator("header button").click();
+  await page.locator("header").getByRole("button", { name: "Sign in" }).click();
   await page.getByText("Create account").click();
   const email = page.locator("input[type=email]");
   await email.fill("sample@example.com");
@@ -12,7 +12,9 @@ test("preference survives reload and switching retains input", async ({
   await expect(page.locator(".shade h2")).toHaveText("खाता बनाएं");
   await page.locator(".shade select").first().selectOption("2");
   await page.reload();
-  await expect(page.locator("header button")).toHaveText("लॉग इन");
+  await expect(page.locator("header button:not(.motion-switch)")).toHaveText(
+    "लॉग इन",
+  );
   await expect(page.locator("html")).toHaveAttribute("lang", "mr-IN");
   expect(
     await page.evaluate(() => document.body.scrollWidth),
@@ -22,7 +24,7 @@ test("preference survives reload and switching retains input", async ({
 test("private profile persists", async ({ page }) => {
   test.skip(!process.env.LIVE_TEST);
   await page.goto("/");
-  await page.locator("header button").click();
+  await page.locator("header").getByRole("button", { name: "Sign in" }).click();
   await page.getByText("Create account").click();
   await page.locator("[name=email]").fill(Date.now() + "@example.com");
   await page.locator("[name=password]").fill(crypto.randomUUID());

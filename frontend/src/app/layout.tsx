@@ -9,6 +9,7 @@ import "./intro/intro.css";
 import "./atelier.css";
 import "./design-desk.css";
 import "./glass.css";
+import "./intro/runway.css";
 export const metadata = { title: "SilaiAI • VastraIQ" };
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (

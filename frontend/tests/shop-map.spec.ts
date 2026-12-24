@@ -61,7 +61,16 @@ test("shop search, map pins, nearby distance and directions work together", asyn
   ).toHaveCount(0);
   await page.getByRole("button", { name: "Near me" }).click();
   await expect(page.getByText("Pune · 0.0 km")).toBeVisible();
-  await page.getByLabel("Directions mode").selectOption("walking");
+  const modes = page.getByRole("group", { name: "Directions mode" });
+  await expect(modes.getByRole("radio", { name: "Driving" })).toBeChecked();
+  await modes.getByText("Public transit").click();
+  await expect(page.getByRole("link", { name: "Directions" })).toHaveAttribute(
+    "href",
+    /travelmode=transit/,
+  );
+  await page.keyboard.press("ArrowRight");
+  await expect(modes.getByRole("radio", { name: "Cycling" })).toBeChecked();
+  await modes.getByText("Walking").click();
   await expect(page.getByRole("link", { name: "Directions" })).toHaveAttribute(
     "href",
     "https://www.google.com/maps/dir/?api=1&destination=18.52%2C73.85&travelmode=walking",

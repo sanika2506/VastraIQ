@@ -1,5 +1,29 @@
 import { test, expect } from "@playwright/test";
 
+test("runway and transitions can be paused and resumed, search still moves focus", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.route("**/api/v1/me", (r) => r.fulfill({ status: 401, json: {} }));
+  await page.route("**/api/v1/shops", (r) => r.fulfill({ json: [] }));
+  await page.goto("/");
+  await expect(page.locator("html")).toHaveClass(/lenis/);
+  await expect(page.locator(".runway canvas")).toBeVisible();
+  await page.getByRole("button", { name: "Pause motion" }).click();
+  await expect(page.locator("html")).not.toHaveClass(/lenis/);
+  await expect(page.locator(".runway")).toHaveCount(0);
+  await page.getByRole("button", { name: "Resume motion" }).click();
+  await expect(page.locator("html")).toHaveClass(/lenis/);
+  await page.locator(".hero-actions button").first().click();
+  await expect(page.locator(".silk-cut span")).toHaveText("Find a tailor");
+  await expect(page.locator("#shop-search")).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#tailor-results")).toBeFocused();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(page.locator(".runway")).toBeHidden();
+  await expect(page.locator(".silk-cut")).toBeHidden();
+});
+
 test("signed-in panels animate without losing a draft, shortcuts respect fields and motion preferences", async ({
   page,
 }, info) => {

@@ -1,6 +1,17 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import {
+  Bike,
+  CarFront,
+  Check,
+  Footprints,
+  LocateFixed,
+  Map as MapIcon,
+  List,
+  Route,
+  TramFront,
+} from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { getShopRoute, type ShopRoute } from "./shop-route";
 import type { T } from "./client";
@@ -23,6 +34,51 @@ import {
 } from "./shop-map-data";
 
 const MapCanvas = dynamic(() => import("./shop-map-canvas"), { ssr: false });
+
+function TravelMode({
+  t,
+  value,
+  change,
+}: {
+  t: T;
+  value: string;
+  change: (value: string) => void;
+}) {
+  const options = [
+    ["driving", CarFront, t("Driving", "गाड़ी", "गाडी")],
+    ["walking", Footprints, t("Walking", "पैदल", "पायी")],
+    [
+      "transit",
+      TramFront,
+      t("Public transit", "सार्वजनिक परिवहन", "सार्वजनिक वाहतूक"),
+    ],
+    ["bicycling", Bike, t("Cycling", "साइकिल", "सायकल")],
+  ] as const;
+  return (
+    <fieldset className="shop-travel-mode">
+      <legend>
+        <Route aria-hidden="true" size={21} />
+        {t("Directions mode", "यात्रा का तरीका", "प्रवासाचा प्रकार")}
+      </legend>
+      <div className="travel-track" data-mode={value}>
+        {options.map(([mode, Icon, label]) => (
+          <label key={mode}>
+            <input
+              type="radio"
+              name="travel-mode"
+              value={mode}
+              checked={value === mode}
+              onChange={() => change(mode)}
+            />
+            <Icon className="travel-icon" aria-hidden="true" size={24} />
+            {label}
+            <Check className="travel-check" size={15} aria-hidden="true" />
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
 
 const tileMessage = (t: T) =>
   t(
@@ -227,7 +283,7 @@ export default function ShopLocator({
 
   return (
     <div className="shop-locator">
-      <div className="shop-locator-actions">
+      <div className="shop-locator-actions map-tools">
         <button
           type="button"
           className="light"
@@ -238,6 +294,11 @@ export default function ShopLocator({
             setMapVisible(!mapVisible);
           }}
         >
+          {mapVisible ? (
+            <List size={18} aria-hidden="true" />
+          ) : (
+            <MapIcon size={18} aria-hidden="true" />
+          )}
           {mapVisible
             ? t("List only", "केवल सूची", "फक्त यादी")
             : t("Map view", "नक्शा", "नकाशा")}
@@ -248,6 +309,7 @@ export default function ShopLocator({
           disabled={locating || routing}
           onClick={locate}
         >
+          <LocateFixed size={18} aria-hidden="true" />
           {locating
             ? t("Locating…", "स्थान खोज रहे हैं…", "स्थान शोधत आहे…")
             : t("Near me", "मेरे पास", "माझ्या जवळ")}
@@ -331,25 +393,14 @@ export default function ShopLocator({
             </div>
           )}
           {pins.length > 0 && (
-            <label className="shop-travel-mode">
-              {t("Directions mode", "यात्रा का तरीका", "प्रवासाचा प्रकार")}
-              <select
-                value={mode}
-                onChange={(event) => {
-                  clearRoute();
-                  setMode(event.target.value);
-                }}
-              >
-                <option value="driving">{t("Driving", "गाड़ी", "गाडी")}</option>
-                <option value="walking">{t("Walking", "पैदल", "पायी")}</option>
-                <option value="transit">
-                  {t("Public transit", "सार्वजनिक परिवहन", "सार्वजनिक वाहतूक")}
-                </option>
-                <option value="bicycling">
-                  {t("Cycling", "साइकिल", "सायकल")}
-                </option>
-              </select>
-            </label>
+            <TravelMode
+              t={t}
+              value={mode}
+              change={(next) => {
+                clearRoute();
+                setMode(next);
+              }}
+            />
           )}
           {active?.point && (
             <div className="shop-route-panel">
@@ -436,7 +487,18 @@ export default function ShopLocator({
           )}
         </div>
       )}
-      <div className="grid shop-directory">
+      <div
+        id="tailor-results"
+        className="grid shop-directory"
+        tabIndex={-1}
+        role="region"
+        aria-label={
+          t("Matching tailors", "मिलने वाले दर्जी", "जुळणारे शिंपी") +
+          " (" +
+          matches.length +
+          ")"
+        }
+      >
         {matches.map(({ shop, point, km }) => {
           const index = sampleIndex(shop);
           return (
